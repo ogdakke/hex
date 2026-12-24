@@ -389,7 +389,7 @@ first model of 160,000 words). With every ä, ö and
 dots too stays ("älä" typed "ala"). Synthetic swipes of 1,000 other sentences, through Android's
 reader: the first reading is right for 84.6% of all words and one of the first four for 91.7% (83.1%
 and 90.1% with the first model), counting words the model lacks as wrong. A double last
-letter hardly shows in a path, so "päivää" reads as "päivä" first and "päivää" second. ParaCrawl's
+letter hardly shows in a path, so "päivää" reads as "päivä" first unless the finger loops or holds on the last ä. ParaCrawl's
 pornography and gambling adverts keep their words but give no next words.
 
 ## German spatial autocorrect (Settings › Labs › German spatial autocorrect)
@@ -749,7 +749,8 @@ consistent signed winding, enclosed area, compactness, and tight closure, off wh
 `loopMaxExtent <= 0`) or stationary non-drifting end/corner hold (within 0.12 pitch,
 at least 105 ms motionless or 180 ms hovering, excluding touch-down hesitation, lift-off
 deceleration, and smooth hairpin reversals above 135°) awards at most one bonus per
-repeated letter ("too" from "to", "off" from "of", "poll" from "pool") with 240 Hz
+repeated letter ("too" from "to", "off" from "of", "poll" from "pool"), on the visit it was made
+when the word goes to that key more than once ("päivää" from "päivä"), with 240 Hz
 coalesced touches feeding the stroke.
 English contractions, which the Google Books model barely counts, and your own words
 (Contacts names and other `UILexicon` terms, one-word

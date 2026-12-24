@@ -7,6 +7,9 @@ nonisolated extension SwipeDecoder {
         var point: Vec
         var strength: Double
         var isLoop = false
+        /// How far along the path it is (0 at its start, 1 at its end), which tells a key's visits
+        /// apart: "päivää" goes to ä twice and only the second repeats it. Nil when unknown.
+        var progress: Double?
     }
 
     struct Gesture {
@@ -73,15 +76,22 @@ nonisolated extension SwipeDecoder {
             }
             let duration = (stripped.departures.last ?? 0) - (stripped.arrivals.first ?? 0)
             let isTimed = validTimes != nil && duration > 0.02
+            var arcs = [0.0]
+            arcs.reserveCapacity(clean.count)
+            for idx in 1..<clean.count { arcs.append(arcs[idx - 1] + spans[idx - 1]) }
             let strokeKin = SwipeDecoder.computeStrokeKinematics(
                 clean, spans: spans, arrivals: stripped.arrivals, departures: stripped.departures,
                 totalLength: totalLength, timed: isTimed, parameters: p
             )
-            var foundRepeats = stripped.loops
+            var foundRepeats = zip(stripped.loops, stripped.loopIndices).map { loop, index in
+                var site = loop
+                site.progress = arcs[min(index, arcs.count - 1)] / totalLength
+                return site
+            }
             if isTimed {
                 SwipeDecoder.appendDwellRepeats(
                     clean, arrivals: stripped.arrivals, departures: stripped.departures,
-                    medianDt: strokeKin.medianDt, parameters: p, into: &foundRepeats
+                    arcs: arcs, medianDt: strokeKin.medianDt, parameters: p, into: &foundRepeats
                 )
             }
             raw = clean
@@ -106,8 +116,8 @@ nonisolated extension SwipeDecoder {
         arrivals: [Double],
         departures: [Double],
         maxExtentLimit: Double = 0.85
-    ) -> (clean: [Vec], arrivals: [Double], departures: [Double], loops: [RepeatSite]) {
-        guard maxExtentLimit > 0, raw.count >= 5 else { return (raw, arrivals, departures, []) }
+    ) -> (clean: [Vec], arrivals: [Double], departures: [Double], loops: [RepeatSite], loopIndices: [Int]) {
+        guard maxExtentLimit > 0, raw.count >= 5 else { return (raw, arrivals, departures, [], []) }
         let hasTimes = arrivals.count == raw.count
         let thinStep = 0.08
         let minBreadth = 0.16
@@ -130,7 +140,7 @@ nonisolated extension SwipeDecoder {
            distance(raw[raw.count - 1], raw[lastThin]) >= thinStep * 0.5 {
             thin.append(raw.count - 1)
         }
-        guard thin.count >= 5 else { return (raw, arrivals, departures, []) }
+        guard thin.count >= 5 else { return (raw, arrivals, departures, [], []) }
 
         var verified: [(startRaw: Int, endRaw: Int, site: RepeatSite)] = []
         var a = 0
@@ -218,12 +228,13 @@ nonisolated extension SwipeDecoder {
             }
         }
 
-        guard !verified.isEmpty else { return (raw, arrivals, departures, []) }
+        guard !verified.isEmpty else { return (raw, arrivals, departures, [], []) }
 
         var clean: [Vec] = []
         var cleanArr: [Double] = []
         var cleanDep: [Double] = []
         var loops: [RepeatSite] = []
+        var loopIndices: [Int] = []
         clean.reserveCapacity(raw.count)
         loops.reserveCapacity(verified.count)
 
@@ -246,6 +257,7 @@ nonisolated extension SwipeDecoder {
                 let loop = verified[vIdx]
                 push(raw[loop.startRaw], arr: hasTimes ? arrivals[loop.startRaw] : 0, dep: hasTimes ? departures[loop.endRaw] : 0)
                 loops.append(loop.site)
+                loopIndices.append(clean.count - 1)
                 r = loop.endRaw
                 vIdx += 1
             } else {
@@ -253,8 +265,8 @@ nonisolated extension SwipeDecoder {
                 r += 1
             }
         }
-        if clean.count < 2 { return (raw, arrivals, departures, loops) }
-        return (clean, cleanArr, cleanDep, loops)
+        if clean.count < 2 { return (raw, arrivals, departures, loops, loops.map { _ in 0 }) }
+        return (clean, cleanArr, cleanDep, loops, loopIndices)
     }
 
     /// Detects deliberate stationary holds at the end key or non-hairpin interior corners
@@ -264,11 +276,13 @@ nonisolated extension SwipeDecoder {
         _ raw: [Vec],
         arrivals: [Double],
         departures: [Double],
+        arcs: [Double],
         medianDt: Double,
         parameters p: Parameters,
         into repeats: inout [RepeatSite]
     ) {
-        guard raw.count >= 2, arrivals.count == raw.count, departures.count == raw.count else { return }
+        guard raw.count >= 2, arrivals.count == raw.count, departures.count == raw.count,
+              arcs.count == raw.count, let total = arcs.last, total > 0 else { return }
         var paces: [Double] = []
         paces.reserveCapacity(raw.count)
         for i in 1..<raw.count {
@@ -304,12 +318,16 @@ nonisolated extension SwipeDecoder {
             return true
         }
 
-        func addSite(at point: Vec, excessSeconds: Double, requiredSeconds: Double) {
+        func addSite(at index: Int, excessSeconds: Double, requiredSeconds: Double) {
             let holdPitches = excessSeconds / medianPace
             guard excessSeconds >= requiredSeconds, holdPitches >= p.minHoldPitches else { return }
-            guard repeats.allSatisfy({ distance($0.point, point) > 0.65 }) else { return }
+            let point = raw[index]
+            // One site a visit; the finger can come back to the key ("määrää").
+            guard repeats.allSatisfy({
+                distance($0.point, point) > 0.65 || abs(($0.progress ?? 0) * total - arcs[index]) > 1.3
+            }) else { return }
             let strength = min(1.0, max(0.35, (holdPitches - 1.15) / 1.0))
-            repeats.append(RepeatSite(point: point, strength: strength, isLoop: false))
+            repeats.append(RepeatSite(point: point, strength: strength, isLoop: false, progress: arcs[index] / total))
         }
 
         let endIdx = raw.count - 1
@@ -317,7 +335,7 @@ nonisolated extension SwipeDecoder {
         // 1. Stationary end-key hold before lift (coalesced point or tight non-drifting hover).
         let endSelfDwell = departures[endIdx] - arrivals[endIdx]
         if endSelfDwell >= minExactHold {
-            addSite(at: raw[endIdx], excessSeconds: endSelfDwell, requiredSeconds: minExactHold)
+            addSite(at: endIdx, excessSeconds: endSelfDwell, requiredSeconds: minExactHold)
         } else {
             var loEnd = endIdx
             while loEnd > 0, distance(raw[loEnd - 1], raw[endIdx]) <= p.endHoldRadius {
@@ -327,7 +345,7 @@ nonisolated extension SwipeDecoder {
             while m < endIdx {
                 if isStationaryWindow(m, endIdx) {
                     let excess = (departures[endIdx] - arrivals[m]) - distance(raw[m], raw[endIdx]) * medianPace
-                    addSite(at: raw[endIdx], excessSeconds: excess, requiredSeconds: minTremorHold)
+                    addSite(at: endIdx, excessSeconds: excess, requiredSeconds: minTremorHold)
                     break
                 }
                 m += 1
@@ -366,12 +384,12 @@ nonisolated extension SwipeDecoder {
             // When the digitizer emits no events while the finger is dead still before moving on
             // normally (a real-sized step after a long quiet gap), count that gap as stationary.
             if stepArc >= 0.08, stepDt >= max(minExactHold, 8.0 * medianDt) {
-                addSite(at: raw[k], excessSeconds: selfDwell + stepGap, requiredSeconds: minExactHold)
+                addSite(at: k, excessSeconds: selfDwell + stepGap, requiredSeconds: minExactHold)
                 continue
             }
             guard !isHairpin else { continue }
             if selfDwell >= minTremorHold {
-                addSite(at: raw[k], excessSeconds: selfDwell, requiredSeconds: minTremorHold)
+                addSite(at: k, excessSeconds: selfDwell, requiredSeconds: minTremorHold)
                 continue
             }
             var wLo = k, wHi = k
@@ -379,7 +397,7 @@ nonisolated extension SwipeDecoder {
             while wHi < endIdx, distance(raw[wHi + 1], raw[k]) <= p.endHoldRadius { wHi += 1 }
             if wHi > wLo, isStationaryWindow(wLo, wHi) {
                 let excess = (departures[wHi] - arrivals[wLo]) - distance(raw[wLo], raw[wHi]) * medianPace
-                addSite(at: raw[k], excessSeconds: excess, requiredSeconds: minTremorHold)
+                addSite(at: k, excessSeconds: excess, requiredSeconds: minTremorHold)
             }
         }
     }
@@ -392,6 +410,8 @@ nonisolated extension SwipeDecoder {
         bonus: Double
     ) -> Double {
         guard mask != 0 else { return 0 }
+        var wordLength = 0.0
+        for v in 1..<max(1, m) { wordLength += distance(vertices[v - 1], vertices[v]) }
         var total = 0.0
         var remaining = mask
         while remaining != 0 {
@@ -401,10 +421,17 @@ nonisolated extension SwipeDecoder {
             for site in repeats {
                 var bestV = -1
                 var bestD2 = Double.infinity
+                // A key the word visits more than once ("päivää") is as near each time: the
+                // visit about as far along the word as the site is along the path is the one.
+                var bestGap = Double.infinity
+                var along = 0.0
                 for v in 0..<m {
+                    if v > 0 { along += distance(vertices[v - 1], vertices[v]) }
                     let d2 = squared(vertices[v], site.point)
-                    if d2 < bestD2 {
+                    let gap = site.progress.map { abs($0 - along / max(wordLength, 1e-9)) } ?? 0
+                    if d2 < bestD2 || (d2 == bestD2 && gap < bestGap) {
                         bestD2 = d2
+                        bestGap = gap
                         bestV = v
                     }
                 }

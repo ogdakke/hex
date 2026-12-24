@@ -188,6 +188,45 @@ final class SwipeDecoderTests: XCTestCase {
         XCTAssertEqual(en.decode(toPts, times: toTimes, keys: keys).first?.text, "to")
     }
 
+    /// Finnish words often end in the doubled letter they already went through once ("päivää",
+    /// "sanaa"): a loop or a hold on the second visit doubles that one, not the first.
+    func testLoopsAndHoldsDoubleALetterTheWordVisitsTwice() throws {
+        let (fi, keys) = try decoder(.finnish)
+        for (base, doubled, visit) in [("päivä", "päivää", 4), ("sana", "sanaa", 3), ("kala", "kalaa", 3)] {
+            let word = Array(base)
+            let last = try XCTUnwrap(keys.centres[word[visit]])
+            let (plain, times) = SwipePath.timed(base, keys: keys, pausingOn: [])
+            XCTAssertEqual(fi.decode(plain, times: times, keys: keys).first?.text, base, "plain " + base)
+
+            let held = fi.decode(plain + [last], times: times + [times[times.count - 1] + 0.3], keys: keys)
+            XCTAssertEqual(held.first?.text, doubled, "hold: \(held.prefix(3).map(\.text))")
+
+            var looped = plain, loopTimes = times
+            let radius = keys.pitch.width * 0.28
+            for s in 1...14 {
+                let theta = 2 * .pi * CGFloat(s) / 14
+                looped.append(CGPoint(x: last.x + radius * (cos(theta) - 1), y: last.y + radius * sin(theta)))
+                loopTimes.append(loopTimes[loopTimes.count - 1] + 0.012)
+            }
+            let circled = fi.decode(looped, times: loopTimes, keys: keys)
+            XCTAssertEqual(circled.first?.text, doubled, "loop: \(circled.prefix(3).map(\.text))")
+        }
+
+        // Two visits, each doubled by its own hold; a site only counts for the visit it was on.
+        let vertices = [SwipeDecoder.Vec(x: 0, y: 0), SwipeDecoder.Vec(x: 3, y: 0), SwipeDecoder.Vec(x: 0, y: 0)]
+        let early = SwipeDecoder.RepeatSite(point: vertices[0], strength: 1, progress: 0.05)
+        let late = SwipeDecoder.RepeatSite(point: vertices[0], strength: 1, progress: 1)
+        func credit(_ mask: UInt64, _ repeats: [SwipeDecoder.RepeatSite]) -> Double {
+            vertices.withUnsafeBufferPointer {
+                SwipeDecoder.repeatScore($0.baseAddress!, count: 3, mask: mask, repeats: repeats, bonus: 6)
+            }
+        }
+        XCTAssertEqual(credit(0b100, [late]), 6, accuracy: 1e-9)
+        XCTAssertEqual(credit(0b001, [late]), 0, accuracy: 1e-9)
+        XCTAssertEqual(credit(0b001, [early]), 6, accuracy: 1e-9)
+        XCTAssertEqual(credit(0b101, [early, late]), 12, accuracy: 1e-9)
+    }
+
     func testElevenColumnSwipePitchMatchesDrawnCharacterKeys() {
         let german = KeyboardLayout(width: 402, language: .german)
         XCTAssertEqual(german.swipePitch, german.characterWidth + german.metrics.gap, accuracy: 0.01)
