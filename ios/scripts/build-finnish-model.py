@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+"""Builds Finnish's typing data beside the other languages': HEXKeyboard/TypingModel/fi.hextm
+(words and word pairs), fi.validb (other words that are words) and fi.capitals (names).
+
+Google Books has no Finnish, and the free Finnish dictionaries are GPL, so the words come from two
+corpora that are open to ship (INPUTS): the Finnish side of ParaCrawl 9's English-Finnish web pages,
+which has everyday words, and ParlaMint 5.0's Finnish parliament, which is spelled carefully.
+WEB_SHARE of the model's weight is the web's. fi-extra-words.tsv beside this script adds spoken
+and chat words neither writes much ("mä", "oon", "niinku").
+
+No list says what a Finnish word is, so the counts do:
+- a web sentence counts once however many pages repeat it, and only when it reads as Finnish
+  (FUNCTION_WORDS); one of ADVERTS barely counts;
+- a word ParaCrawl's English side uses far more than its Finnish side is English;
+- a spelling with fewer marks than a twin TWIN_RATIO times as common is that word typed without
+  its dots ("hyvaa" beside "hyvää"), as for Polish;
+- a spelling parliament never writes, a doubled, dropped or swapped letter away from a word
+  SLIP_RATIO times as common, is a slip ("kiitoss" beside "kiitos").
+The commonest MODEL_WORDS go to the model and the rest, down to MIN_USES uses, to fi.validb: Finnish
+inflects so much that a right word the list lacks could be corrected to another. Shares of capitals
+are counted after a sentence's first word.
+
+    python3 scripts/build-finnish-model.py <workdir> HEXKeyboard/TypingModel
+
+Downloads 2.7 GB into <workdir>; counts are cached there. Deterministic for the same inputs.
+"""
+import collections, gzip, hashlib, math, multiprocessing, os, pickle, re, runpy, sys, tarfile, unicodedata
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+BUILD = runpy.run_path(str(HERE / "build-typing-model.py"))
+PACK = runpy.run_path(str(HERE / "pack-valid-words.py"))
+# File in <workdir>: URL, licence, SHA-256 (fetched 2026-12-24).
+INPUTS = {
+    "en-fi.txt.gz": (
+        "https://web-language-models.s3.amazonaws.com/paracrawl/release9/en-fi/en-fi.txt.gz",
+        "ParaCrawl release 9, English-Finnish (https://paracrawl.eu), CC0 1.0",
+        "f4191c2605f523cd9bafad0935b0fd876abb7c221fe095246287014ab32b3124"),
+    "ParlaMint-FI.tgz": (
+        "https://www.clarin.si/repository/xmlui/bitstream/handle/11356/2004/ParlaMint-FI.tgz",
+        "ParlaMint 5.0, Finnish (http://hdl.handle.net/11356/2004), CC BY 4.0",
+        "7475ef89118f128949b17201153250d0aeeeb35fe0e0526cae5e1e617eb8f837"),
+}
+PARTS = 4                  # the web's sentences, split by hash so a repeat meets its twin
+WEB_SHARE = 0.95
+MODEL_WORDS = 160_000
+MIN_USES = 3
+MIN_PAIR = 6
+ENGLISH_RATIO = 3
+SLIP_RATIO = 200
+TOTAL = 1_000_000_000      # the two corpora's weighted counts, together
+LETTERS = "a-zåäöšž"
+WORD = re.compile(f"[{LETTERS}]+")
+# Words with their inner marks ("EU:n", "linja-auto", "vaa'an"), numbers, and other marks.
+TOKEN = re.compile(r"[^\W\d_]+(?:[:'’\-][^\W\d_]+)*|\d+|[^\w\s]")
+FUNCTION_WORDS = frozenset(
+    "ja on ei se että ole oli niin mutta kun myös joka tai voi ovat hän minä sen sekä kuin jos sinä "
+    "tämä mitä ne he olen olet en et eivät mukaan jotka vain nyt jo".split())
+# Web sentences with these are mostly pornography or gambling adverts, which would fill the next-word
+# slots: their words still count as words, at 1/ADVERTS_COST, but their pairs don't.
+ADVERTS = re.compile(r"\b(porno|pillu|kyrpä|seksi|erotii|escort|webcam|kasino|casino|nettikasi|xxx|milf)", re.I)
+ADVERTS_COST = 20
+# How nearly every speech in parliament opens.
+ADDRESS = re.compile(r"\b(kunnioitettu |arvoisa |herra |rouva )+(puhemies|puhenainen)\b[,!.]?", re.I)
+STARTS_SENTENCE = set(".!?:\"”»«“–-•|")
+# fi.capitals, by build-capitals.py's rules.
+ALWAYS, HELD, SOMETIMES, NAME_SHARE, MIN_CASED, NAME_PER_MILLION = 98, 94, 50, 90, 40, 1
+
+
+def source(name, work):
+    path = os.path.join(work, name)
+    BUILD["fetch"](INPUTS[name][0], path)
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    if h.hexdigest() != INPUTS[name][2]:
+        sys.exit(f"{path}: SHA-256 {h.hexdigest()}, expected {INPUTS[name][2]}")
+    return path
+
+
+class Counts:
+    def __init__(self):
+        self.words, self.pairs = collections.Counter(), collections.Counter()
+        self.lower, self.capital = collections.Counter(), collections.Counter()
+
+    def add(self, sentence):
+        """Counts `sentence`'s words and pairs when it reads as Finnish. A pair may span a comma,
+        which people typing leave out ("luulen, että"), never another mark."""
+        tokens = TOKEN.findall(unicodedata.normalize("NFC", sentence))
+        lower = [t.lower() for t in tokens if t[0].isalpha()]
+        known = FUNCTION_WORDS.intersection(lower)
+        if len(lower) < 5 or not known or (len(lower) >= 14 and len(known) < 2):
+            return
+        if sum(map(len, lower)) < 0.65 * sum(map(len, tokens)):
+            return
+        previous, start = None, True
+        for token in tokens:
+            if token == ",":
+                continue
+            word = token.lower()
+            if not WORD.fullmatch(word):
+                previous, start = None, token in STARTS_SENTENCE
+                continue
+            self.words[word] += 1
+            if len(token) > 1 and token.isupper():
+                previous, start = None, False   # an acronym or a shouted heading
+                continue
+            if previous:
+                self.pairs[previous + " " + word] += 1
+            if not start:
+                (self.capital if token[0].isupper() else self.lower)[word] += 1
+            previous, start = word, False
+        if len(self.pairs) > 9_000_000:
+            for pair in [p for p, c in self.pairs.items() if c < 2]:
+                del self.pairs[pair]
+
+
+def count_web(args):
+    path, part, out = args
+    if os.path.exists(out):
+        return
+    counts, english, adverts, seen = Counts(), collections.Counter(), collections.Counter(), set()
+    with gzip.open(path, "rb") as f:
+        for line in f:
+            columns = line.rstrip(b"\n").split(b"\t")
+            finnish = columns[-1]
+            if not 20 <= len(finnish) <= 3000:
+                continue
+            digest = int.from_bytes(hashlib.blake2b(finnish, digest_size=8).digest(), "little")
+            if digest % PARTS != part or digest in seen:
+                continue
+            seen.add(digest)
+            text = finnish.decode("utf-8", "replace")
+            if ADVERTS.search(text):
+                adverts.update(w for w in (t.lower() for t in TOKEN.findall(text)) if WORD.fullmatch(w))
+                continue
+            counts.add(text)
+            english.update(re.findall("[a-z]+", columns[0].decode("utf-8", "replace").lower()))
+    save(out, counts, english, adverts)
+
+
+def count_parliament(path, out):
+    if os.path.exists(out):
+        return
+    counts = Counts()
+    with tarfile.open(path) as t:
+        for m in t:
+            if m.isfile() and re.search(r"\.txt/\d{4}/ParlaMint-FI_[^/]+\.txt$", m.name):
+                for line in t.extractfile(m).read().decode("utf-8").splitlines():
+                    # Id, tab, speech; the clerk's notes ("[Puhemies koputtaa]") are nobody's words.
+                    counts.add(ADDRESS.sub(" . ", re.sub(r"\[[^\]]*\]", " . ", line.split("\t", 1)[-1])))
+    save(out, counts)
+
+
+def save(path, counts, *others):
+    pairs = {k: c for k, c in counts.pairs.items() if c > 1}
+    with open(path + ".part", "wb") as f:
+        pickle.dump((dict(counts.words), pairs, dict(counts.lower), dict(counts.capital), *map(dict, others)), f)
+    os.replace(path + ".part", path)
+
+
+def load(paths):
+    total = [collections.Counter() for _ in range(6)]
+    for path in paths:
+        with open(path, "rb") as f:
+            for counter, part in zip(total, pickle.load(f)):
+                counter.update(part)
+    return total
+
+
+def slips(word):
+    """`word` with one letter dropped from a double, one doubled, or two neighbours swapped."""
+    for i, c in enumerate(word):
+        if i and word[i - 1] == c:
+            yield word[:i] + word[i + 1:]
+        else:
+            yield word[:i] + c + word[i:]
+        if i and word[i - 1] != c:
+            yield word[:i - 1] + c + word[i - 1] + word[i + 1:]
+
+
+def main(work, folder):
+    os.makedirs(work, exist_ok=True)
+    web_path, speech_path = source("en-fi.txt.gz", work), source("ParlaMint-FI.tgz", work)
+    web_files = [os.path.join(work, f"web-{i}.pickle") for i in range(PARTS)]
+    speech_file = os.path.join(work, "parliament.pickle")
+    with multiprocessing.Pool(PARTS) as pool:
+        pool.map(count_web, [(web_path, i, out) for i, out in enumerate(web_files)], chunksize=1)
+    count_parliament(speech_path, speech_file)
+    web, web_pairs, low, cap, english, adverts = load(web_files)
+    speech, speech_pairs, speech_low, speech_cap, _, _ = load([speech_file])
+    for w, c in adverts.items():
+        web[w] += c / ADVERTS_COST
+    web_total, speech_total, english_total = sum(web.values()), sum(speech.values()), sum(english.values())
+    scale = {"web": TOTAL * WEB_SHARE / web_total, "speech": TOTAL * (1 - WEB_SHARE) / speech_total}
+
+    def weighted(a, b):
+        return {k: a.get(k, 0) * scale["web"] + b.get(k, 0) * scale["speech"] for k in set(a) | set(b)}
+
+    extra = {}
+    for line in (HERE / "fi-extra-words.tsv").read_text(encoding="utf-8").splitlines():
+        if line and not line.startswith("#"):
+            word, tier = line.split("\t")
+            assert WORD.fullmatch(word), word
+            extra[word] = TOTAL * math.exp(-BUILD["TIER_COST"][tier])
+    uses = {w: web[w] + speech[w] for w in set(web) | set(speech)}
+    words = weighted(web, speech)
+    words = {w: c for w, c in words.items() if uses[w] >= MIN_USES and (len(w) > 1 or w in extra)
+             and (speech[w] >= 5 or english[w] / english_total <= ENGLISH_RATIO * web[w] / web_total)}
+    kept = BUILD["without_plain_twins"](words, speech)
+    slipped = {w for w, c in kept.items() if speech[w] < 2 and any(kept.get(s, 0) >= SLIP_RATIO * c for s in slips(w))}
+    words = {w: c for w, c in kept.items() if w not in slipped}
+    for w, c in extra.items():
+        words[w] = max(words.get(w, 0), c)
+    ranked = sorted(words, key=lambda w: (-words[w], w))
+    vocab = {w: words[w] for w in ranked[:MODEL_WORDS]}
+    print(f"{web_total:,.0f} web and {speech_total:,} parliament words; {len(words):,} spellings kept, "
+          f"{len(slipped):,} slips left out")
+    pairs = {}
+    for k in set(web_pairs) | set(speech_pairs):
+        a, b = k.split(" ")
+        if a in vocab and b in vocab and web_pairs.get(k, 0) + speech_pairs.get(k, 0) >= MIN_PAIR:
+            pairs[k.encode("utf-8")] = web_pairs.get(k, 0) * scale["web"] + speech_pairs.get(k, 0) * scale["speech"]
+    BUILD["write_model"]("fi", vocab, TOTAL, pairs, os.path.join(folder, "fi.hextm"), 0)
+
+    valid = sorted(w.encode("utf-8") for w in ranked[MODEL_WORDS:])
+    data = PACK["pack"](valid)
+    Path(folder, "fi.validb").write_bytes(data)
+    print(f"fi.validb: {len(valid):,} words, {len(data):,} bytes")
+
+    low.update(speech_low)
+    cap.update(speech_cap)
+    cased, rows = sum(low.values()) + sum(cap.values()), []
+    for w in cap:
+        total = low[w] + cap[w]
+        if len(w) < 2 or total < MIN_CASED or w not in words or w in extra:
+            continue
+        share = (200 * cap[w] + total) // (2 * total)
+        if w in vocab:
+            if share < SOMETIMES:
+                continue
+            share = share if share >= ALWAYS else min(share, HELD)
+        elif len(w) < 3 or share < NAME_SHARE or total * 1_000_000 < NAME_PER_MILLION * cased:
+            continue
+        rows.append((w.encode("utf-8"), share))
+    Path(folder, "fi.capitals").write_bytes(b"".join(b"%s\t%d\n" % row for row in sorted(rows)))
+    print(f"fi.capitals: {len(rows):,} words")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    main(*sys.argv[1:])

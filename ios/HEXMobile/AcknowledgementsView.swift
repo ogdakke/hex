@@ -272,9 +272,9 @@ struct AcknowledgementsView: View {
         ),
     ]
 
-    /// The entries the app shows: Polish's once the keyboard bundles its model (`pl.hextm`).
+    /// The entries the app shows: Polish's and Finnish's once the keyboard bundles their models.
     static var shown: [Entry] {
-        entries + (keyboardBundles("pl.hextm") ? polishEntries : [])
+        entries + (keyboardBundles("pl.hextm") ? polishEntries : []) + (keyboardBundles("fi.hextm") ? finnishEntries : [])
     }
 
     private static func keyboardBundles(_ file: String) -> Bool {
@@ -282,6 +282,29 @@ struct AcknowledgementsView: View {
         let path = plugins.appendingPathComponent("HEXKeyboard.appex").appendingPathComponent(file).path
         return FileManager.default.fileExists(atPath: path)
     }
+
+    /// Finnish's typing model (`scripts/build-finnish-model.py`, its inputs in `INPUTS`).
+    static let finnishEntries: [Entry] = [
+        Entry(
+            title: "ParaCrawl",
+            body: """
+            Finnish word and word-pair frequencies come mostly from the Finnish side of \
+            ParaCrawl release 9's English-Finnish corpus (paracrawl.eu), dedicated to the public \
+            domain under Creative Commons CC0 1.0 (creativecommons.org/publicdomain/zero/1.0).
+            """
+        ),
+        Entry(
+            title: "ParlaMint (Finnish)",
+            body: """
+            Finnish word and word-pair frequencies, spellings and names also come from the \
+            Finnish part of ParlaMint 5.0, parliament's transcripts (Erjavec et al., \
+            Multilingual comparable corpora of parliamentary debates ParlaMint 5.0, CLARIN.SI, \
+            hdl.handle.net/11356/2004), licensed under Creative Commons Attribution 4.0 \
+            International (creativecommons.org/licenses/by/4.0). Hex counted the words, left out \
+            likely misspellings and stores the frequencies rounded.
+            """
+        ),
+    ]
 
     /// Polish's typing model (`scripts/build-typing-model.py pl`, its inputs in
     /// `POLISH_INPUTS`); keep in step with ios/README.md.

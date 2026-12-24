@@ -95,7 +95,7 @@ The app shows these under Settings › Acknowledgements (`HEXMobile/Acknowledgem
   German, Norwegian, French, Italian and Portuguese lists, licensed under
   [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/).
   Hex lowercased and classified the entries, omitted ordinary, medical and search-only
-  terms, and added common slurs, inflections and spelling variants.
+  terms, and added common slurs, inflections and spelling variants. The Finnish rows are Hex's own.
 - **Parakeet V2:** Hex dictates English with NVIDIA's
   [Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2), licensed under
   [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/),
@@ -149,3 +149,12 @@ Polish's three entries show while the keyboard bundles `pl.hextm`
   Prywata, Włodzimierz Macewicz, Marcin Miłkowski; © 2007–2018 Zygmunt Saloni, Włodzimierz
   Gruszczyński, Marcin Woliński, Robert Wołosz, Danuta Skowrońska; © 2011–2018 Institute of
   Computer Science, Polish Academy of Sciences.
+
+Finnish's two show while the keyboard bundles `fi.hextm` (`AcknowledgementsView.finnishEntries`):
+
+- **ParaCrawl:** Finnish word and word-pair frequencies come mostly from the Finnish side of
+  ParaCrawl release 9's English-Finnish corpus (<https://paracrawl.eu>),
+  [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **ParlaMint (Finnish):** frequencies, spellings and names also come from the Finnish part of
+  ParlaMint 5.0 (Erjavec et al., CLARIN.SI, <http://hdl.handle.net/11356/2004>), licensed under
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

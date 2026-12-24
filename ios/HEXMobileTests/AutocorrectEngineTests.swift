@@ -1925,6 +1925,7 @@ final class AutocorrectEngineTests: XCTestCase {
         XCTAssertTrue(settings.swipesIn(.spanish))
         XCTAssertTrue(settings.swipesIn(.french), "French (France) reads its own model")
         XCTAssertTrue(settings.swipesIn(.polish))
+        XCTAssertTrue(settings.swipesIn(.finnish))
         XCTAssertTrue(settings.swipesIn(.italian), "the bundled Italian model supports the multilingual swipe experiment")
         XCTAssertFalse(settings.swipesIn(.frenchCanadian), "no fr-CA model yet")
         XCTAssertFalse(settings.swipesIn(.german), "German needs its model first")
@@ -1954,6 +1955,19 @@ final class AutocorrectEngineTests: XCTestCase {
         try useDecoder(.french)
         for word in ["le", "cafe", "il", "a", "faim", "merxi", "vers", "paris"] { typeTaps(word) }
         XCTAssertEqual(target.text, "le café il a faim merci vers Paris ", "a name takes its capital from fr.capitals")
+    }
+
+    /// Finnish reads its own model and word list (`fi.hextm`, `fi.validb`), as iOS's Finnish
+    /// dictionary takes any letters for a word: dots left out go back, a slip is fixed, and long
+    /// inflected and spoken words stay as typed.
+    func testSpatialAutocorrectReadsFinnishWithItsModel() throws {
+        XCTAssertEqual(FullKeyboardSettings(defaults: defaults).typingModel(for: .finnish)?.language, "fi")
+        try useDecoder(.finnish)
+        for word in ["hyvaa", "paivaa", "tyopoyta", "kiitoss"] { typeTaps(word) }
+        XCTAssertEqual(target.text, "hyvää päivää työpöytä kiitos ")
+        for word in ["talossanikin", "juoksentelisinkohan", "mä", "oon", "en", "tiiä"] {
+            XCTAssertNil(engine.autocorrect.replacementOnSpace(beforeInput: word, field: .text, autocorrectionType: .default), word)
+        }
     }
 
     func testSpatialAutocorrectAddsSpanishAccents() throws {
@@ -2371,6 +2385,11 @@ final class AutocorrectEngineTests: XCTestCase {
         XCTAssertNil(OffensiveWords.bundled("de").kind(of: "dick"), "German for thick")
         XCTAssertEqual(OffensiveWords.bundled("nb").kind(of: "faen"), .swear)
         XCTAssertNil(OffensiveWords.bundled("nb").kind(of: "fag"), "Norwegian for a trade")
+        let fi = OffensiveWords.bundled("fi")
+        XCTAssertEqual(fi.kind(of: "neekeri"), .slur)
+        XCTAssertEqual(fi.kind(of: "Vittu"), .swear)
+        XCTAssertNil(fi.kind(of: "homo"), "Finnish for gay")
+        XCTAssertNil(fi.kind(of: "panna"), "Finnish for put")
         let it = OffensiveWords.bundled("it")
         XCTAssertEqual(it.kind(of: "nigger"), .slur, "every layout shares the loanwords")
         XCTAssertEqual(it.kind(of: "fuck"), .swear)

@@ -141,7 +141,8 @@ What the simulator proves and what only a physical iPhone can.
   and quotes, with holds from the iOS 27.0 runtime's `Keyboard-fi.plist`, and is unit-tested the same way (`testTypesOnTheFinnishLayout`,
   `testFinnishUsesTheIPhonesDictionaryAndNeverAnotherLanguages`); its callouts weren't
   read on Apple's Finnish keyboard. That simulator's `fi_FI` dictionary accepts gibberish ("qzxjvkq")
-  and guesses nothing for "hyvaa", so autocorrect changes nothing there; a real iPhone's is untested. Slovak's keys, holds and typing
+  and guesses nothing for "hyvaa", and a real iPhone's fixed nothing either, so Finnish reads
+  Hex's own words (`testSpatialAutocorrectReadsFinnishWithItsModel`). Slovak's keys, holds and typing
   rules were read from Apple's Slovak keyboard on iOS 26.5 and 27.2 simulators (the capture
   tool's geometry, real-touch key sequences, every key held and screenshotted), and are
   unit-tested (`testCzechsRowsAndPagesMatchApples`, `testSlovakTypesOnCzechKeys`,
@@ -164,7 +165,7 @@ What the simulator proves and what only a physical iPhone can.
   hide-keyboard key, targets); `AutocorrectEngineTests` and
   `FullKeyboardEngineTests` check typing, dictionaries and English-only fixes.
   Whether the simulator or an iPhone has a `UITextChecker` dictionary for
-  `nb` decides Norwegian autocorrect, `sv` Swedish's and `fi` Finnish's; how good those corrections are is
+  `nb` decides Norwegian autocorrect and `sv` Swedish's; how good those corrections are is
   unmeasured beyond the simulator's words in the Swedish pull request.
 - **Learn how I type:** Dictation edit inference (span location, word diff,
   outcomes, the learning threshold, and applying fixes) is covered by unit

@@ -2,7 +2,7 @@
 """The typing quality gate for the iOS keyboard, on the same held-out inputs and scoring as
 android/benchmark/typing/quality-gate.py (#2374).
 
-  python3 scripts/typing-gate.py run --destination 'id=<SIM_UDID>' [en es de fr it nb]
+  python3 scripts/typing-gate.py run --destination 'id=<SIM_UDID>' [en es de fi fr it nb pl]
   python3 scripts/typing-gate.py prepare OUT [langs]      # inputs only
   python3 scripts/typing-gate.py score OUT [langs]        # score outputs already in OUT
 
@@ -48,12 +48,12 @@ IOS = Path(__file__).resolve().parents[1]
 BENCH = IOS.parent / 'android/benchmark/typing'
 MODELS = IOS / 'HEXKeyboard/TypingModel'
 ANDROID_MODELS = IOS.parent / 'android/app/src/main/assets/typing'
-LANGUAGES = ['en', 'es', 'de', 'fr', 'it', 'nb', 'pl']
+LANGUAGES = ['en', 'es', 'de', 'fi', 'fr', 'it', 'nb', 'pl']
 ROW_Y, SPACE = [66.5, 122.5, 178.5], [64.76, 212.0, 238.34, 45.0]
 ROWS = {'en': ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'], 'es': ['qwertyuiop', 'asdfghjklñ', 'zxcvbnm'],
         'de': ['qwertzuiopü', 'asdfghjklöä', 'yxcvbnm'], 'nb': ['qwertyuiopå', 'asdfghjkløæ', 'zxcvbnm'],
         'fr': ['azertyuiop', 'qsdfghjklm', "wxcvbn'"], 'it': ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
-        'pl': ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']}
+        'pl': ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'], 'fi': ['qwertyuiopå', 'asdfghjklöä', 'zxcvbnm']}
 
 
 def config(name):
@@ -63,7 +63,7 @@ def config(name):
 def geometry(lang):
     """The synthetic layout the held-out taps were made on (synthetic_sets.py, iOS's measured one
     for English and Spanish): key frames x, y, w, h."""
-    pitch = 36.0 if lang in ('de', 'nb') else 39.5
+    pitch = 36.0 if lang in ('de', 'fi', 'nb') else 39.5
     keys = {}
     for r, letters in enumerate(ROWS[lang]):
         for i, c in enumerate(letters):

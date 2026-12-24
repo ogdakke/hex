@@ -53,11 +53,11 @@ final class SwipeDecoderTests: XCTestCase {
         XCTAssertEqual(Set(read("esta", es, keys).prefix(2)), ["esta", "está"], "one path, both readings")
     }
 
-    /// Settings › Labs › Swipe typing in more languages reads French (France), German
-    /// and Polish on their own layouts too: an accented letter is read on its base letter's
+    /// Settings › Labs › Swipe typing in more languages reads French (France), German,
+    /// Polish and Finnish on their own layouts too: an accented letter is read on its base letter's
     /// key, and French's AZERTY and German's QWERTZ are the keys as drawn.
-    func testFrenchGermanAndPolishSwipesReadTheirWords() throws {
-        for (language, word) in [(KeyboardLanguage.french, "bonjour"), (.german, "hallo"), (.polish, "dzień")] {
+    func testFrenchGermanPolishAndFinnishSwipesReadTheirWords() throws {
+        for (language, word) in [(KeyboardLanguage.french, "bonjour"), (.german, "hallo"), (.polish, "dzień"), (.finnish, "päivää")] {
             let (decoder, keys) = try decoder(language)
             XCTAssertTrue(read(word, decoder, keys).prefix(2).contains(word), "\(language): \(word)")
         }

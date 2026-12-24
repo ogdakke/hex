@@ -266,7 +266,7 @@ with Autocorrect on). Stored as `experiments.spatialAutocorrect` from when it wa
 experiment off by default: unset or true is on, false off, so testers who turned it
 off keep it off. A noisy-channel decoder
 (`TypingDecoder`) replaces `UITextChecker`'s one-edit guesses on space and in the
-strip for English, Spanish, French (France), Polish, Italian, Portuguese and Norwegian Bokmål:
+strip for English, Spanish, French (France), Polish, Finnish, Italian, Portuguese and Norwegian Bokmål:
 each tap is scored against every letter with a 2D
 Gaussian around the key (shifted by Learn how I type's tap offsets when it has 20
 or more taps on a letter), words are found with a beam search over a memory-mapped
@@ -308,7 +308,7 @@ scattered over the model's list (`TypingDecoder.tieOrder`), so it is as arbitrar
 before but the same every time. The list's own order would be the same every time too,
 but always keeps the words that sort first ("toma" over "tomo").
 Shortcuts, learned fixes, contractions, and words you kept still come first. Other
-layouts (Svenska, Suomi, Deutsch, Français (Canada), Français (Suisse), Română, Nederlands, Русский, Українська, Ελληνικά) keep the dictionary
+layouts (Svenska, Deutsch, Français (Canada), Français (Suisse), Română, Nederlands, Русский, Українська, Ελληνικά) keep the dictionary
 engine in their own language, and Srpski (no iOS dictionary) none, never the English
 model, except as bilingual autocorrect's second language (below). The
 models (`HEXKeyboard/TypingModel/en.hextm` and `es.hextm`, about 3.6 MB each) are
@@ -333,7 +333,7 @@ the raw taps (35.3% with `UITextChecker` alone), changes 0.10% of correctly type
 the model nor `fr.valid` (78.7%), short of the gate's 85%. Canada's and Switzerland's French don't read it yet (`fr-CA`, `fr-CH`).
 Beside a model, a language with its own word list (`HEXKeyboard/TypingModel/<code>.valid`,
 Android's `android/benchmark/typing/build-valid-words.py` output for French, Italian,
-Portuguese and Norwegian Bokmål; Polish's packed list is `pl.validb`) takes what
+Portuguese and Norwegian Bokmål; Polish's and Finnish's packed lists are `pl.validb` and `fi.validb`) takes what
 is a word from the model and that list alone, not from `UITextChecker` (`HexWordList`,
 memory-mapped and searched in place; `SystemTextChecker.ownWords`), and a missing system
 dictionary no longer turns its model off (`AutocorrectEngine.hasWords`). `UITextChecker`
@@ -372,6 +372,18 @@ their capital: of the names typed all lowercase, 10.65% come out capitalised (0%
 phone's dictionary on the simulator, which has no Polish word data, and 0% without the list).
 With English as the second language, Polish makes 85.0% fewer errors (86.4% alone: English
 takes "cos", "troche", "beda" as its words) and English is unchanged.
+Finnish reads `fi.hextm` (160,000 words, 99,837 pairs, 3.60 MB), `fi.validb` (1,124,921 words,
+3,726,386 bytes) and `fi.capitals` (18,740 words), all built by `scripts/build-finnish-model.py`
+from ParaCrawl 9's web pages and ParlaMint's parliament (Settings › Acknowledgements), with spoken
+words neither has much of ("mä", "oon") from `scripts/fi-extra-words.tsv`. iOS's own Finnish
+dictionary fixed nothing on an iPhone ("hyvaa" stayed) and takes any letters for a word on the
+simulator, and the free Finnish dictionaries are GPL. Finnish inflects too much for any list to
+hold every form, hence the long one: an inflection in neither ("talossanikin") is left alone when no
+likely word is near. A replay of the held-out Finnish set through Android's engine on a computer
+(not the gate's own run on iOS) makes 80.98% fewer word errors than the raw taps and changes 0.27%
+of correctly typed words. With every ä, ö and å typed as a or o, 90.92% of the words that had one
+get it back; one that is a word without its dots too stays ("älä" typed "ala"). ParaCrawl's
+pornography and gambling adverts keep their words but give no next words.
 
 ## German spatial autocorrect (Settings › Labs › German spatial autocorrect)
 
@@ -662,7 +674,7 @@ with Suggest swear words on (off by default; App Store rating 4+). The list
 (`HEXShared/FullKeyboard/never-suggest.tsv`: layout, `slur` or `swear`, spelling or
 two-word expression; `*` lines apply to every layout) is LDNOOBW as curated for Hex
 for Android, entry for entry the same as `android/app/src/main/assets/typing/never-suggest.tsv`
-(see Acknowledgements below); change both together. `OffensiveWords` is checked when a
+(see Acknowledgements below), with Finnish rows of Hex's own; change both together. `OffensiveWords` is checked when a
 suggestion is looked up: `UITextChecker`'s guesses and completions, learned fixes, and
 Spatial autocorrect's readings (`TypingDecoder.NeverSuggest`, so the models still score
 them as words). An expression is blocked only as the pair ("blow job"), never its words
@@ -677,7 +689,7 @@ is on, false off, so testers who turned it off keep it off), for the
 English and Spanish layouts (every other layout keeps a drag as a slide to
 another key), and with Settings › Labs › Swipe typing in more languages on
 (`experiments.swipeMoreLanguages`, off by default) for every language with a typing
-model too: French (France), Polish, Italian, Portuguese, Norwegian Bokmål, and German while Spatial autocorrect and German
+model too: French (France), Polish, Finnish, Italian, Portuguese, Norwegian Bokmål, and German while Spatial autocorrect and German
 spatial autocorrect are on. Off under VoiceOver. A touch that goes down on a letter and
 travels more than a key's pitch (width plus gap) is a swipe (`SwipeTyping`): its key
 no longer types, a light trail (a shape layer, the last 0.45 s of the path) follows the finger,
@@ -754,7 +766,7 @@ Known gaps in these languages:
 - Polish has no language-specific never-suggest rows (only the shared
   ones), so a swipe's top reading isn't filtered for language-specific offensive
   words there.
-- The decoder's parameters are tuned on English and Spanish, so French, Polish and
+- The decoder's parameters are tuned on English and Spanish, so French, Polish, Finnish and
   German accuracy is unmeasured.
 
 ## Record typing logs (Settings › Privacy › Advanced › Record typing logs)

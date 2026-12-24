@@ -156,7 +156,7 @@ final class MobileTypingPolicyTests: XCTestCase {
     }
 
     func testValidityListsSurviveDisablingSpatialDecoder() throws {
-        for language in [KeyboardLanguage.french, .polish, .italian, .portuguese, .norwegian] {
+        for language in [KeyboardLanguage.french, .polish, .italian, .portuguese, .norwegian, .finnish] {
             let checker = SystemTextChecker()
             let engine = AutocorrectEngine(checker: checker, learnedWords: LearnedWordsStore(defaults: nil))
             engine.setLanguage(language, available: [])
