@@ -12,7 +12,7 @@ them; noun_forms fills in cases of regular nouns the corpora lack.
 
 No list says what a Finnish word is, so the counts do:
 - a web sentence counts once however many pages repeat it, and only when it reads as Finnish
-  (FUNCTION_WORDS); one of ADVERTS barely counts;
+  (FUNCTION_WORDS); one of ADVERTS barely counts, nor does an ABBREVIATION;
 - a word ParaCrawl's English side uses far more than its Finnish side is English;
 - a spelling with fewer marks than a twin TWIN_RATIO times as common is that word typed without
   its dots ("hyvaa" beside "hyvää"), as for Polish;
@@ -69,6 +69,14 @@ FUNCTION_WORDS = frozenset(
 # slots: their words still count as words, at 1/ADVERTS_COST, but their pairs don't.
 ADVERTS = re.compile(r"\b(porno|pillu|kyrpä|seksi|erotii|escort|webcam|kasino|casino|nettikasi|xxx|milf)", re.I)
 ADVERTS_COST = 20
+# Abbreviations and names of parts ("hdmi", "vpn", "phpbb"): no vowel, or a start no Finnish word or
+# common name has. Shops' and forums' pages are full of them and a message hardly is, so they count at
+# 1/ABBREVIATION_COST, or a swipe of a word the model lacks reads as one ("hemo" gave "hdmi").
+ABBREVIATION = re.compile(
+    "(?!(?:bj|bl|br|ch|chl|chr|cl|cr|dj|dr|fj|fl|fr|gh|gl|gn|gr|hr|kh|kl|kn|kr|kv|lj|ph|phr|pl|pr|ps|sc|sch|scr|"
+    "sh|shr|sk|skr|sl|sm|sn|sp|spl|spr|sr|st|str|sv|sw|th|thr|tr|ts|tw|wh|št)[aeiouyäöå])"
+    "[^aeiouyäöå]{2}.*")
+ABBREVIATION_COST = 20
 # How nearly every speech in parliament opens.
 ADDRESS = re.compile(r"\b(kunnioitettu |arvoisa |herra |rouva )+(puhemies|puhenainen)\b[,!.]?", re.I)
 # Spoken endings, written -> said: "sanaksi" -> "sanaks", "tulisi" -> "tulis", "tullut" -> "tullu",
@@ -310,6 +318,9 @@ def main(work, folder):
     slipped = {w for w, c in kept.items() if speech[w] < 2 and any(kept.get(s, 0) >= SLIP_RATIO * c for s in slips(w))}
     words = {w: c for w, c in kept.items() if w not in slipped}
     words.update((w, counted[w]) for w in sorted(as_counted) if w in counted)
+    abbreviations = {w for w in words if ABBREVIATION.fullmatch(w) and w not in as_counted}
+    for w in abbreviations:
+        words[w] /= ABBREVIATION_COST
     names = {w for w in words if cap[w] + speech_cap[w] > low[w] + speech_low[w]}
     shares = spoken_shares(source("skn-vrt.zip", work))
     print("spoken shares:", ", ".join(f"{SPOKEN[k][0].pattern if isinstance(k, int) else k} {v:.2f}"
@@ -327,7 +338,8 @@ def main(work, folder):
     for k in set(web_pairs) | set(speech_pairs):
         a, b = k.split(" ")
         if a in vocab and b in vocab and web_pairs.get(k, 0) + speech_pairs.get(k, 0) >= MIN_PAIR:
-            pairs[k.encode("utf-8")] = web_pairs.get(k, 0) * scale["web"] + speech_pairs.get(k, 0) * scale["speech"]
+            c = web_pairs.get(k, 0) * scale["web"] + speech_pairs.get(k, 0) * scale["speech"]
+            pairs[k.encode("utf-8")] = c / ABBREVIATION_COST if abbreviations & {a, b} else c
     BUILD["write_model"]("fi", vocab, TOTAL, pairs, os.path.join(folder, "fi.hextm"), 0, MAX_BYTES)
 
     valid = sorted(w.encode("utf-8") for w in ranked[MODEL_WORDS:])
