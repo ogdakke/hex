@@ -425,7 +425,7 @@ def main(work, folder):
     scale = {"web": TOTAL * WEB_SHARE / web_total, "speech": TOTAL * (1 - WEB_SHARE) / speech_total}
 
     def weighted(a, b):
-        return {k: a.get(k, 0) * scale["web"] + b.get(k, 0) * scale["speech"] for k in set(a) | set(b)}
+        return {k: a.get(k, 0) * scale["web"] + b.get(k, 0) * scale["speech"] for k in sorted(set(a) | set(b))}
 
     extra, as_counted = {}, set()
     for line in (HERE / "fi-extra-words.tsv").read_text(encoding="utf-8").splitlines():
@@ -437,7 +437,7 @@ def main(work, folder):
                 continue
             for form, cost in [(word, tier), *(inflected(word, part[0]) if part else [])]:
                 extra[form] = max(extra.get(form, 0), TOTAL * math.exp(-TIER_COST[cost]))
-    uses = {w: web[w] + speech[w] for w in set(web) | set(speech)}
+    uses = {w: web[w] + speech[w] for w in sorted(set(web) | set(speech))}
     words = counted = weighted(web, speech)
     words = {w: c for w, c in words.items() if uses[w] >= MIN_USES and (len(w) > 1 or w in extra)
              and (speech[w] >= 5 or english[w] / english_total <= ENGLISH_RATIO * web[w] / web_total)}
@@ -473,7 +473,7 @@ def main(work, folder):
     print(f"{web_total:,.0f} web and {speech_total:,} parliament words; {len(words):,} spellings kept, "
           f"{len(slipped):,} slips left out")
     pairs = {}
-    for k in set(web_pairs) | set(speech_pairs):
+    for k in sorted(set(web_pairs) | set(speech_pairs)):
         a, b = k.split(" ")
         if a in vocab and b in vocab and web_pairs.get(k, 0) + speech_pairs.get(k, 0) >= MIN_PAIR:
             c = web_pairs.get(k, 0) * scale["web"] + speech_pairs.get(k, 0) * scale["speech"]

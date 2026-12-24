@@ -1971,7 +1971,7 @@ final class AutocorrectEngineTests: XCTestCase {
         }
         // Names get their capital in every case form; a language ("suomea") is no name.
         for (typed, read) in [("matti", "Matti"), ("tampereella", "Tampereella"), ("helsingissa", "Helsingissä"), ("suomea", nil)] {
-            XCTAssertEqual(engine.autocorrect.replacementOnSpace(beforeInput: typed, field: .text, autocorrectionType: .default), read, typed)
+            XCTAssertEqual(engine.autocorrect.replacementOnSpace(beforeInput: typed, field: .text, autocorrectionType: .default)?.replacement, read, typed)
         }
     }
 
