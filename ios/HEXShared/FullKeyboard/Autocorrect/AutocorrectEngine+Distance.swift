@@ -107,12 +107,15 @@ extension AutocorrectEngine {
         // ("dakujem" -> "ďakujem", "kon" -> "kôň"), and Hungarian: its accented
         // vowels left out ("koszonom" -> "köszönöm", "kesobb" -> "később", "szivesen" ->
         // "szívesen"), ő and ű included, as o and u with the combining double acute.
-        if language == .polish || language == .greek || language.typesOnCzechKeys || language == .hungarian,
+        // Finnish as well: vowel harmony puts several ä and ö in one word ("hyvaa" -> "hyvää",
+        // "tyopoyta" -> "työpöytä").
+        if language == .polish || language == .greek || language.typesOnCzechKeys
+            || language == .hungarian || language == .finnish,
            s.count == t.count {
             func same(_ a: Character, _ b: Character) -> Bool {
                 switch language {
                 case .greek: Self.sameGreekLetterIgnoringAccents(a, b)
-                case .hungarian: Self.sameLetterIgnoringAccents(a, b)
+                case .hungarian, .finnish: Self.sameLetterIgnoringAccents(a, b)
                 default: Self.samePolishLetterIgnoringDiacritics(a, b)
                 }
             }

@@ -1100,6 +1100,8 @@ final class AutocorrectEngineTests: XCTestCase {
         XCTAssertEqual(fix(finnish, "hyvaa"), "hyvää")
         XCTAssertEqual(fix(finnish, "Paivaa"), "Päivää")
         XCTAssertEqual(fix(finnish, "kiitoss"), "kiitos")
+        XCTAssertEqual(AutocorrectEngine.singleEditKeyboardCost(from: "tyopoyta", to: "työpöytä", language: .finnish)!, 0.25, accuracy: 0.001)
+        XCTAssertNil(AutocorrectEngine.singleEditKeyboardCost(from: "tyopoyta", to: "työpöytä", language: .swedish), "Swedish's unchanged")
         XCTAssertNil(fix(finnish, "hei"), "a word stays")
         XCTAssertNil(AutocorrectEngine.currentToken(in: "EU:n"), "a case ending is no word of its own")
         XCTAssertNil(AutocorrectEngine.currentToken(in: "linja-autoo"), "nor is a compound's second half")

@@ -1115,7 +1115,7 @@ every háček or čárka left out counts as one such fix ("cesky" → "český",
 "příliš"), checked against a stub dictionary, Slovak the same way ("dakujem" → "ďakujem",
 "kon" → "kôň"; the iOS 26.5 and 27.2 simulators list no `sk` dictionary at all, so there
 Slovak changes and suggests nothing, never Czech's words in its place; their `cs_CZ`,
-`hu_HU` and `pl_PL` take "qzxjvkq" as a word), and Hungarian too ("koszonom" → "köszönöm",
+`hu_HU` and `pl_PL` take "qzxjvkq" as a word), and Finnish ("hyvaa" → "hyvää") and Hungarian too ("koszonom" → "köszönöm",
 "kesobb" → "később"), while a word of its own keeps its spelling ("meg" and "kor" stay
 though "még" and "kör" exist). A two-letter non-word one
 neighbouring key (or one swap) from a very common two-letter word is fixed too
