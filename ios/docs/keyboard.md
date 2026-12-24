@@ -382,14 +382,14 @@ and an inflection in neither file ("talossanikin") is left alone when tapped unl
 near. Neither corpus writes spoken Finnish, so `scripts/fi-extra-words.tsv` lists words ("mä",
 "oon") and the build derives spoken endings from written words ("sanaksi" -> "sanaks", "tullut" ->
 "tullu", "punainen" -> "punanen", "nopea" -> "nopee"); how common each is in chat is a guess.
-The held-out replay (`scripts/typing-gate.py run … fi`) last ran on iOS with the first, 160,000-word
-model: 79.83% fewer word errors than the raw taps, 0.29% of correctly typed words changed, 5/5
-critical cases, about 29% of names typed all lowercase capitalised. Through Android's engine on a
-computer that model made 80.98% and 0.27%, and this one makes 82.46% and 0.25%. With every ä, ö and
-å typed as a or o, 91.64% of the words that had one get it back there; one that is a word without its
+On the held-out Finnish replay (`scripts/typing-gate.py run … fi`): 81.52% fewer word errors than
+the raw taps, 0.27% of correctly typed words changed, 5/5 critical cases (79.83% and 0.29% with a
+first model of 160,000 words). With every ä, ö and
+å typed as a or o, 91.64% of the words that had one get it back (through Android's engine on a computer); one that is a word without its
 dots too stays ("älä" typed "ala"). Synthetic swipes of 1,000 other sentences, through Android's
 reader: the first reading is right for 84.6% of all words and one of the first four for 91.7% (83.1%
-and 90.1% with the first model), counting words the model lacks as wrong. ParaCrawl's
+and 90.1% with the first model), counting words the model lacks as wrong. A double last
+letter hardly shows in a path, so "päivää" reads as "päivä" first and "päivää" second. ParaCrawl's
 pornography and gambling adverts keep their words but give no next words.
 
 ## German spatial autocorrect (Settings › Labs › German spatial autocorrect)
