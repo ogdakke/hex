@@ -372,8 +372,8 @@ their capital: of the names typed all lowercase, 10.65% come out capitalised (0%
 phone's dictionary on the simulator, which has no Polish word data, and 0% without the list).
 With English as the second language, Polish makes 85.0% fewer errors (86.4% alone: English
 takes "cos", "troche", "beda" as its words) and English is unchanged.
-Finnish reads `fi.hextm` (250,000 words, 257,802 pairs, 6.20 MB), `fi.validb` (1,574,702 words,
-4,468,585 bytes) and `fi.capitals` (19,301 words), all built by `scripts/build-finnish-model.py`
+Finnish reads `fi.hextm` (250,000 words, 257,983 pairs, 6.20 MB), `fi.validb` (1,588,809 words,
+4,501,301 bytes) and `fi.capitals` (45,389 words), all built by `scripts/build-finnish-model.py`
 from ParaCrawl 9's web pages and ParlaMint's parliament (Settings › Acknowledgements). iOS's own
 Finnish dictionary fixed nothing on an iPhone ("hyvaa" stayed) and takes any letters for a word on
 the simulator, and the free Finnish dictionaries are GPL. Finnish inflects too much for any list to
@@ -383,15 +383,19 @@ near. Neither corpus writes spoken Finnish, so `scripts/fi-extra-words.tsv` list
 "oon") and English loans with their forms ("fiksata", "fiksaa", "fiksattu") and the build derives spoken endings from written words ("sanaksi" -> "sanaks", "tullut" ->
 "tullu", "punainen" -> "punanen", "nopea" -> "nopee", "mennään" -> "mennää"), each as often as the
 interviews in Samples of Spoken Finnish make that change; only "onko" -> "onks" and "tuletko" ->
-"tuletsä", younger than the interviews, are guesses. The spoken words keep some slips: a dropped last
+"tuletsä", younger than the interviews, are guesses. The interviews' written forms also add a tenth to
+the word counts, so what people say ("sinä") weighs more. The spoken words keep some slips: a dropped last
 n ("mennää") is no longer corrected.
-On the held-out Finnish replay (`scripts/typing-gate.py run … fi`): 81.20% fewer word errors than
+On the held-out Finnish replay (`scripts/typing-gate.py run … fi`): 81.27% fewer word errors than
 the raw taps, 0.27% of correctly typed words changed, 5/5 critical cases (79.83% and 0.29% with a
 first model of 160,000 words). With every ä, ö and
-å typed as a or o, 91.71% of the words that had one get it back (through Android's engine on a computer); one that is a word without its
-dots too stays ("älä" typed "ala"). Synthetic swipes of 1,000 other sentences, through Android's
-reader: the first reading is right for 84.6% of all words and one of the first four for 91.5% (83.1%
-and 90.1% with the first model), counting words the model lacks as wrong. A double last
+å typed as a or o, 91.68% of the words that had one get it back (through Android's engine on a computer); one that is a word without its
+dots too stays ("älä" typed "ala"). Names typed in lowercase get their capital, case endings too:
+198 of the 315 names in the held-out sentences are listed for one, and 4 of 7,757 other words are,
+wrongly. Swipes have settings of their own (`SwipeDecoder.Parameters.tuned(for:)`), picked on
+synthetic swipes of the dev sentences. On 9,441 synthetic swipes of held-out words the model has, the
+first reading is right for 90.8% and one of the first four for 98.9% (89.7% and 98.4% with the shared
+settings); sloppier dev swipes go from 77.0% to 78.6%. No real Finnish swipes have been measured. A double last
 letter hardly shows in a path, so "päivää" reads as "päivä" first unless the finger loops or holds on the last ä. ParaCrawl's
 pornography and gambling adverts keep their words but give no next words, and its abbreviations and
 part names (`ABBREVIATION`) weigh a twentieth: "hdmi" was what a swipe of a missing "hemo" read as.
@@ -780,8 +784,8 @@ Known gaps in these languages:
 - Polish has no language-specific never-suggest rows (only the shared
   ones), so a swipe's top reading isn't filtered for language-specific offensive
   words there.
-- The decoder's parameters are tuned on English and Spanish, so French, Polish, Finnish and
-  German accuracy is unmeasured.
+- The decoder's parameters are tuned on English and Spanish, so French, Polish and
+  German accuracy is unmeasured; Finnish has its own, from synthetic swipes only.
 
 ## Record typing logs (Settings › Privacy › Advanced › Record typing logs)
 

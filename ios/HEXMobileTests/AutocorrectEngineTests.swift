@@ -1969,6 +1969,10 @@ final class AutocorrectEngineTests: XCTestCase {
                      "sipaisu", "sipaisuja", "naista", "piano"] {
             XCTAssertNil(engine.autocorrect.replacementOnSpace(beforeInput: word, field: .text, autocorrectionType: .default), word)
         }
+        // Names get their capital in every case form; a language ("suomea") is no name.
+        for (typed, read) in [("matti", "Matti"), ("tampereella", "Tampereella"), ("helsingissa", "Helsingissä"), ("suomea", nil)] {
+            XCTAssertEqual(engine.autocorrect.replacementOnSpace(beforeInput: typed, field: .text, autocorrectionType: .default), read, typed)
+        }
     }
 
     func testSpatialAutocorrectAddsSpanishAccents() throws {

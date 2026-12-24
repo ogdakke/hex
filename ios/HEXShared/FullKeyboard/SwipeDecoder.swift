@@ -113,6 +113,21 @@ nonisolated struct SwipeDecoder: Sendable {
         var contextMissingPair = 0.75
         var sentenceStartContractionBonus = 1.6
 
+        /// The settings for a language's model. Finnish, tuned on synthetic swipes of its dev sentences
+        /// at three noise levels: the word before tells less (a word has many case forms), 250,000
+        /// words need a wider first pass, and turns and pauses tell its long words apart.
+        static func tuned(for language: String) -> Parameters {
+            var p = Parameters()
+            if language == "fi" {
+                p.contextLmWeight = 1.2
+                p.prefilter = 4000
+                p.unexplainedCost = 8.0
+                p.straightKeyCost = 3.5
+                p.cornerKeyCost = 2.5
+            }
+            return p
+        }
+
         func cost(_ squared: Double, sigma: Double, stray strayingSigma: Double) -> Double {
             let near = (1 - stray) / (sigma * sigma)
             let far = stray / (strayingSigma * strayingSigma)
@@ -230,9 +245,9 @@ nonisolated struct SwipeDecoder: Sendable {
     /// by extraWords (~12.5 KB for 100k words), avoiding 60,000 Set hash lookups per swipe.
     private var skipBits: [UInt64] = []
 
-    init(model: TypingDecoderModel, parameters: Parameters = Parameters(), keyGaussians: KeyGaussians? = nil) {
+    init(model: TypingDecoderModel, parameters: Parameters? = nil, keyGaussians: KeyGaussians? = nil) {
         self.model = model
-        self.parameters = parameters
+        self.parameters = parameters ?? .tuned(for: model.language)
         self.keyGaussians = keyGaussians ?? KeyGaussians.bundled(model.language)
     }
 

@@ -32,6 +32,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 BUILD = runpy.run_path(str(HERE / "build-typing-model.py"))
+CAPITALS = runpy.run_path(str(HERE.parents[1] / "android/benchmark/typing/build-capitals.py"))
 PACK = runpy.run_path(str(HERE / "pack-valid-words.py"))
 # File in <workdir>: URL, licence, SHA-256 (fetched 2026-12-24).
 INPUTS = {
@@ -94,13 +95,31 @@ SPOKEN = [(re.compile(ending), spoken) for ending, spoken in (
     ("([aeiouyäö])ss[aä]$", r"\1s"), ("([aeiouyäö])ll[aä]$", r"\1l"),
     ("([aeiouyäö]l)t[aä]$", r"\1t"), ("([aeiouyäö]s)t[aä]$", r"\1t"),
     ("kin$", "ki"), ("(aa|ää|ee|ii|oo|öö|uu|yy)n$", r"\1"))]
+# Everyday words ("täällä") are commoner said than written: the interviews' written forms add this share of
+# the weight, for words said MIN_TALK times.
+TALK_SHARE, MIN_TALK = 0.1, 20
 # "punainen" -> "punanen" and its cases, "yhden" -> "yhen": measured the same way.
 INEN = re.compile("(.+[aouäö])i(nen|s(?:en|et|t[aä]|i[aä]|een|ess[aä]|est[aä]|ell[aä]|elle|eksi|esti))")
 # "onko" -> "onks" and "tuletko" -> "tuletsä" are younger than the interviews: guesses.
 ASKS, ASKS_YOU = 0.3, 0.1
 STARTS_SENTENCE = set(".!?:\"”»«“–-•|")
-# fi.capitals, by build-capitals.py's rules.
-ALWAYS, HELD, SOMETIMES, NAME_SHARE, MIN_CASED, NAME_PER_MILLION = 98, 94, 50, 90, 40, 1
+# fi.capitals: a share of ALWAYS is capitalised when typed in lowercase, one from SOMETIMES to HELD is
+# only listed. A name has at least MIN_CASED uses, RARE_CASED when it is another name's case ("Tomille").
+ALWAYS, HELD, SOMETIMES, MIN_CASED, RARE_CASED = 95, 94, 50, 40, 4
+# Parliament writes a name this often, at least this share of the time ("Suomen"), whatever the web's
+# headings and brands do.
+SPEECH_CASED, SPEECH_SHARE = 20, 98
+# Names whose lowercase use is as good ("voi jumala", "hyvät herrat", "harakka", a bird and a minister).
+ORDINARY = ("jumal", "herr", "harak")
+# Countries whose language has the same name, in the cases that mostly mean the language ("puhun suomea").
+LANGUAGE = re.compile(
+    "(suome|venäjä|viro|ruotsi|norja|tanska|saksa|ranska|espanja|italia|portugali|puola|unkari|turki|kreikka|"
+    "kiina|japani|korea|hollanti|islanti|romania|bulgaria|serbia|kroatia|latvia|liettua|ukraina)(a|ä|ksi)")
+CASES = re.compile(
+    "i?(?:a|ä|n|t|ta|tä|in|en|hin|seen|ssa|ssä|sta|stä|lla|llä|lta|ltä|lle|ksi|na|nä|kin|kaan|kään|ko|kö|"
+    "(?:n|ssa|ssä|lla|llä|lle)k(?:in|aan|ään|o|ö))")
+# The commonest names, which get the cases the corpora lack.
+INFLECTED_NAMES = 6000
 
 
 def source(name, work):
@@ -218,8 +237,8 @@ def slips(word):
 
 def spoken_shares(path):
     """How often each of SPOKEN's changes, INEN's and hd -> h is made in the interviews of Samples of
-    Spoken Finnish, whose words come with their written forms."""
-    said, could = collections.Counter(), collections.Counter()
+    Spoken Finnish, whose words come with their written forms, and how often each written form is said."""
+    said, could, plain = collections.Counter(), collections.Counter(), collections.Counter()
     with zipfile.ZipFile(path) as z:
         for name in sorted(z.namelist()):
             if not name.endswith(".vrt"):
@@ -229,12 +248,15 @@ def spoken_shares(path):
                 if line.startswith("<") or len(columns) < 3:
                     continue
                 w, heard = columns[0].lower(), re.sub(f"[^{LETTERS}]", "", columns[2].lower())
-                if len(w) < 5 or not WORD.fullmatch(w):
+                if not WORD.fullmatch(w):
+                    continue
+                plain[w] += 1
+                if len(w) < 5:
                     continue
                 for rule, form in changes(w):
                     could[rule] += 1
                     said[rule] += form == heard
-    return {rule: said[rule] / could[rule] for rule in could}
+    return {rule: said[rule] / could[rule] for rule in could}, plain
 
 
 def changes(w):
@@ -314,6 +336,79 @@ def noun_forms(words, names):
                                                 "j" + a, "jen", "iss" + a, "ist" + a, "ill" + a, "ilt" + a, "ille", "ihin"])
 
 
+def percent(some, others):
+    return (200 * some + some + others) // (2 * (some + others))
+
+
+def english_words():
+    """Words English writes in lowercase, which headings and product names capitalise in Finnish too, with
+    the share of their capitals in English."""
+    models = HERE.parent / "HEXKeyboard/TypingModel"
+    names = dict(line.split("\t") for line in (models / "en.names").read_text(encoding="utf-8").splitlines())
+    words = {*(models / "en.valid").read_text(encoding="utf-8").split(),
+             *CAPITALS["model_words"](models / "en.hextm")[0]}
+    return {w: int(names.get(w, 0)) for w in words if int(names.get(w, 0)) < 90}
+
+
+def capitalised(words, extra, low, cap, speech_low, speech_cap):
+    """The words of `words` that are names, which the keyboard capitalises when typed in lowercase."""
+    english = english_words()
+
+    def share(forms):
+        some, all_ = sum(cap[f] for f in forms), sum(cap[f] + low[f] for f in forms)
+        return 100 * some / all_ if all_ else 100
+
+    def cases(w):
+        # With a weak stem's: "Pekka", "Pekan"
+        stems = [w] + [w[:-2] + w[-1]] * (len(w) > 4 and w[-3:-1] in ("kk", "pp", "tt"))
+        ends = "t n a ä ssa ssä sta stä lla llä lta ltä lle ksi ja jä jen iä ia ita itä ien iin hin".split()
+        if w[-1] not in "aeiouyäö":
+            ends += "in ia iä illa illä ilta iltä ille issa issä ista istä".split()
+        return {stem + end for stem in stems for end in ends}
+
+    def is_foreign_to_english(w):
+        return w not in english or english[w] >= SOMETIMES and share([w]) >= 98 \
+            or speech_cap[w] >= 5 and percent(speech_cap[w], speech_low[w]) >= ALWAYS
+
+    def may_be_name(w):
+        return not w.startswith(ORDINARY) and not LANGUAGE.fullmatch(w)
+
+    parliament = {w for w in words if speech_cap[w] + speech_low[w] >= SPEECH_CASED
+                  and percent(speech_cap[w], speech_low[w]) >= SPEECH_SHARE and share([w]) >= 85}
+    names = set()
+    for w in words:
+        total = cap[w] + low[w]
+        if len(w) < 2 or w in extra or not may_be_name(w):
+            continue
+        if w in parliament:
+            names.add(w)
+        elif total >= MIN_CASED and share([w]) >= ALWAYS and is_foreign_to_english(w):
+            others = cases(w)
+            # An ordinary word has lowercase cases; a heading ("tuotetiedot") has none at all.
+            if percent(cap[w], low[w]) >= 98 or share(others) >= 90 and sum(cap[f] for f in others) >= 3:
+                names.add(w)
+    # A rare case form ("Tomille"), and one a few lowercase uses hold back ("Saksasta"), follow their name.
+    base = set(names)
+    for w in words:
+        total = cap[w] + low[w]
+        rare = total < MIN_CASED
+        if total >= RARE_CASED and share([w]) >= (ALWAYS if rare else 90) and w not in extra and w not in english \
+                and may_be_name(w) and any(w[:-k] in base and CASES.fullmatch(w[-k:])
+                                           for k in range(1, min(9, len(w) - (2 if rare else 3)))):
+            names.add(w)
+    return names
+
+
+def name_forms(words, names, cap):
+    """Cases of the commonest names ending in a vowel, whose stem the genitive shows ("Layla", "Laylan",
+    but "Matti", "Matin")."""
+    stems = [w for w in names if len(w) > 3 and w[-1] in "aeiouyäö" and w[-3:-1] not in ("kk", "pp", "tt")
+             and w + "n" in names and 20 * cap[w + "n"] >= cap[w]]
+    for w in sorted(stems, key=lambda w: (-cap[w], w))[:INFLECTED_NAMES]:
+        a = "a" if re.search("[aou]", w) else "ä"
+        yield from (w + end for end in ("lle", "ll" + a, "lt" + a, "ss" + a, "st" + a, "kin", "nkin") if w + end not in words)
+
+
 def main(work, folder):
     os.makedirs(work, exist_ok=True)
     web_path, speech_path = source("en-fi.txt.gz", work), source("ParlaMint-FI.tgz", work)
@@ -354,8 +449,14 @@ def main(work, folder):
                      and w not in as_counted}
     for w in abbreviations:
         words[w] /= ABBREVIATION_COST
-    names = {w for w in words if cap[w] + speech_cap[w] > low[w] + speech_low[w]}
-    shares = spoken_shares(source("skn-vrt.zip", work))
+    low.update(speech_low)
+    cap.update(speech_cap)
+    names = {w for w in words if cap[w] > low[w]}
+    shares, talk = spoken_shares(source("skn-vrt.zip", work))
+    talk_scale = TOTAL * TALK_SHARE / sum(talk.values())
+    for w, c in talk.items():
+        if w in words and c >= MIN_TALK:
+            words[w] += c * talk_scale
     print("spoken shares:", ", ".join(f"{SPOKEN[k][0].pattern if isinstance(k, int) else k} {v:.2f}"
                                       for k, v in shares.items()))
     for w in noun_forms(words, names):
@@ -363,6 +464,10 @@ def main(work, folder):
     # Loudest last: a hand-written word's tier, a spoken form's share, or its own count.
     for w, c in [*spoken_forms(words, names, shares).items(), *extra.items()]:
         words[w] = max(words.get(w, 0), c)
+    is_name = capitalised(words, extra, low, cap, speech_low, speech_cap)
+    for w in name_forms(words, is_name, cap):
+        words.setdefault(w, scale["web"])
+        is_name.add(w)
     ranked = sorted(words, key=lambda w: (-words[w], w))
     vocab = {w: words[w] for w in ranked[:MODEL_WORDS]}
     print(f"{web_total:,.0f} web and {speech_total:,} parliament words; {len(words):,} spellings kept, "
@@ -380,21 +485,13 @@ def main(work, folder):
     Path(folder, "fi.validb").write_bytes(data)
     print(f"fi.validb: {len(valid):,} words, {len(data):,} bytes")
 
-    low.update(speech_low)
-    cap.update(speech_cap)
-    cased, rows = sum(low.values()) + sum(cap.values()), []
-    for w in cap:
-        total = low[w] + cap[w]
-        if len(w) < 2 or total < MIN_CASED or w not in words or w in extra:
-            continue
-        share = (200 * cap[w] + total) // (2 * total)
-        if w in vocab:
-            if share < SOMETIMES:
-                continue
-            share = share if share >= ALWAYS else min(share, HELD)
-        elif len(w) < 3 or share < NAME_SHARE or total * 1_000_000 < NAME_PER_MILLION * cased:
-            continue
-        rows.append((w.encode("utf-8"), share))
+    rows = []
+    for w in is_name:
+        rows.append((w.encode("utf-8"), max(ALWAYS, percent(cap[w], low[w])) if cap[w] else 100))
+    for w in vocab:
+        if w not in is_name and w not in extra and len(w) > 1 and cap[w] + low[w] >= MIN_CASED \
+                and percent(cap[w], low[w]) >= SOMETIMES:
+            rows.append((w.encode("utf-8"), min(HELD, percent(cap[w], low[w]))))
     Path(folder, "fi.capitals").write_bytes(b"".join(b"%s\t%d\n" % row for row in sorted(rows)))
     print(f"fi.capitals: {len(rows):,} words")
 
