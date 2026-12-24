@@ -1,13 +1,15 @@
 # Spoken and chat Finnish written for Hex, which parliament's transcripts and translated web
-# pages barely use: word<TAB>tier (1 about the 2,000th commonest word, 2 rarer, 3 rarer still),
-# as en-extra-words.tsv. A word the corpora already have only gets commoner.
-mä	1
-sä	1
-mun	1
-sun	1
+# pages barely use: word<TAB>tier (0 among the 150 commonest, 1 about the 2,000th, 2 rarer, 3 rarer
+# still). A loan with a third column, a verb's infinitive or a noun's genitive, brings its other
+# forms (build-finnish-model.py's `inflected`). A word the corpora already have only gets commoner.
+ku	0
+mä	0
+sä	0
+mun	0
+sun	0
 mua	2
 sua	2
-mut	1
+mut	0
 sut	2
 mulle	1
 sulle	1
@@ -25,7 +27,7 @@ meijän	3
 teijän	3
 niitten	3
 noitten	3
-oon	1
+oon	0
 oot	1
 ollaan	1
 ootte	2
@@ -73,10 +75,10 @@ etsä	3
 enhän	3
 nää	1
 noi	1
-tää	1
-toi	2
+tää	0
+toi	0
 nyt	1
-sit	1
+sit	0
 sitte	3
 kans	1
 niinku	1
@@ -87,7 +89,7 @@ semmonen	2
 tämmönen	2
 tälläne	3
 tollaset	3
-joo	1
+joo	0
 juu	2
 jep	2
 joop	3
@@ -169,7 +171,7 @@ isi	3
 rakas	2
 rakastan	2
 hali	3
-halii	3
+halii	4
 pus	3
 haha	2
 hahaha	3
@@ -406,7 +408,7 @@ jatkoille	2
 krapula	2
 krapulassa	2
 safka	2
-safkaa	2
+safkaa	2	safkata
 mässy	2
 mässyt	2
 karkki	2
@@ -552,8 +554,7 @@ minsaa	2
 puoltoista	2
 varttia	2
 vartti	2
-dokaa	3
-dokaamaan	3
+dokaa	3	dokata
 himaan	3
 himassa	3
 himasta	3
@@ -613,13 +614,12 @@ bestis	3
 bestikset	3
 poikakaveri	3
 tyttökaveri	3
-deitti	3
-deitit	3
+deitti	3	deitin
 deiteillä	3
 treffit	3
 treffeille	3
 siisti	3
-siistii	3
+siistii	4
 makee	3
 makeeta	3
 mageeta	3
@@ -645,7 +645,7 @@ söpöö	3
 komee	3
 komeeta	3
 nätti	3
-nättii	3
+nättii	4
 ruma	3
 rumaa	3
 paha	3
@@ -671,13 +671,11 @@ kivoja	3
 kivat	3
 snäppi	3
 snäpissä	3
-snäppää	3
+snäppää	3	snäpätä
 instaan	3
 instassa	3
 instasta	3
-striimi	3
-striimaan	3
-striimata	3
+striimi	3	striimin
 podcast	3
 podi	3
 podia	3
@@ -685,11 +683,8 @@ somessa	3
 some	3
 somee	3
 someen	3
-meemi	3
-meemit	3
-meemejä	3
-klippi	3
-klipit	3
+meemi	3	meemin
+klippi	3	klipin
 video	3
 videoo	3
 videot	3
@@ -700,10 +695,7 @@ linkki	3
 linkin	3
 linkkiä	3
 applikaatio	3
-äppi	3
-äpin	3
-äppiä	3
-äpit	3
+äppi	3	äpin
 softa	3
 softan	3
 päivitä	3
@@ -711,15 +703,8 @@ päivitys	3
 päivityksen	3
 koodi	3
 koodia	3
-koodaan	3
-koodata	3
-koodaamaan	3
-bugi	3
-bugeja	3
-bugit	3
-testaan	3
-testata	3
-testaa	3
+bugi	3	bugin
+testaa	3	testata
 toimii	3
 toimiiko	3
 toimiiks	3
@@ -732,10 +717,10 @@ laturia	3
 akku	3
 akkuu	3
 netti	3
-nettii	3
+nettii	4
 netissä	3
 wifissä	3
-wifii	3
+wifii	4
 oikeeks	2
 nopeeks	2
 valmiiks	2
@@ -743,7 +728,7 @@ hemo	2
 hemon	2
 hemosti	2
 emt	2
-swaippaa	2
+swaippaa	2	swaipata
 swaipata	2
 swaippaan	2
 jäbä	2
@@ -759,14 +744,14 @@ huikee	2
 upee	2
 fiilis	2
 random	2
-darra	2
+darra	2	darran
 känni	2
 kännis	2
 kännissä	2
 ratikka	2
 röökiä	2
 rööki	2
-chillaa	2
+chillaa	2	chillata
 chillataan	2
 meikä	2
 nääs	2
@@ -792,18 +777,11 @@ spora	3
 sporalla	3
 ratikalla	3
 ratikkaan	3
-hengaa	3
-hengaan	3
-hengataan	3
-hengaamaan	3
-hengattiin	3
+hengaa	3	hengata
 chilli	3
-chillaan	3
-chillaamaan	3
-chillattiin	3
 chillisti	3
 randomi	3
-randomii	3
+randomii	4
 randomisti	3
 cringee	3
 läpäl	3
@@ -832,7 +810,7 @@ huikeeta	3
 huikeen	3
 upeeta	3
 upeen	3
-kreisii	3
+kreisii	4
 kreisiä	3
 kreisin	3
 vibaa	3
@@ -847,26 +825,21 @@ skeida	3
 skeidaa	3
 skeidat	3
 paskaks	3
-bängeri	3
+bängeri	2	bängerin
 bängää	3
 jeesii	3
-jeesaa	3
-jeesaan	3
-jeesata	3
-jeesaatko	3
+jeesaa	3	jeesata
 hyvis	3
 pahis	3
 nolottaa	3
 noloo	3
 myötähäpeä	3
-darraa	3
-darrassa	3
 morkkis	3
 morkkiksen	3
 kännit	3
 känniin	3
 krapulas	3
-röökii	3
+röökii	4
 röökille	3
 bisseä	3
 bissee	3
@@ -898,9 +871,7 @@ kuhan	3
 vast	3
 swaippaus	3
 swaipaten	3
-swaippasin	3
 swaippaamalla	3
-swaippaat	3
 koitin	3
 koitan	3
 koita	3
@@ -985,20 +956,10 @@ ostanu	3
 maksanu	3
 syöny	3
 juonu	3
-hiffaa	3
-hiffasin	3
-hiffaan	3
-tsekkaa	3
-tsekkaan	3
-tsekkaat	3
-tsekata	3
-tsekkasin	3
-tsiigaa	3
-tsiigaan	3
-skippaa	3
-skippaan	3
-skipataan	3
-skipata	3
+hiffaa	3	hifata
+tsekkaa	3	tsekata
+tsiigaa	3	tsiigata
+skippaa	3	skipata
 hoidan	3
 hoituu	3
 säätää	3
@@ -1023,35 +984,275 @@ nettis	3
 puhelimes	3
 koneel	3
 näytöl	3
-botti	3
-botit	3
-botin	3
+botti	2	botin
 tekoäly	3
 tekoälyn	3
-promptti	3
-promptin	3
+promptti	3	promptin
 streamaa	3
-serveri	3
-serverin	3
+serveri	3	serverin
 repo	3
 repon	3
 repoo	3
 commit	3
 branch	3
 deploy	3
-deployaa	3
-mergee	3
-mergetä	3
-debuggaa	3
-debugata	3
+deployaa	3	deployata
+mergee	3	mergetä
+debuggaa	3	debugata
 devaa	3
 devata	3
 devaan	3
 devi	3
-buildi	3
-buildin	3
+buildi	3	buildin
 buildaa	3
 buildata	3
+keissi	2	keissin
+droppi	2	dropin
+hevi	2	hevin
+sloppi	2	slopin
+vaibi	3	vaibin
+biitti	3	biitin
+feili	3	feilin
+fleksi	3
+fleksin	3
+fleksit	3
+fleksiä	3
+fleksii	4
+fleksejä	3
+fleksissä	3
+fleksistä	3
+fleksiin	4
+haippi	3	haipin
+boosti	3	boostin
+buusti	3	buustin
+draivi	3	draivin
+brändi	3	brändin
+pointti	3	pointin
+diili	3	diilin
+tiimi	3	tiimin
+miitti	3	miitin
+miitinki	3	miitingin
+feedi	3	feedin
+kommentti	3	kommentin
+tägi	3	tägin
+triggeri	3	triggerin
+noobi	3	noobin
+lagi	2	lagin
+glitchi	2	glitchin
+frontti	3	frontin
+skripti	3	skriptin
+tooli	3	toolin
+taski	3	taskin
+tiketti	3	tiketin
+pitchi	3	pitchin
+startuppi	3	startupin
+outfitti	3	outfitin
+snäkki	3	snäkin
+burgeri	3	burgerin
+drinkki	3	drinkin
+shotti	3	shotin
+feikki	3	feikin
+hitti	3	hitin
+luuseri	3	luuserin
+gängi	3	gängin
+boomeri	3	boomerin
+zoomeri	3	zoomerin
+rediflägi	3	rediflägin
+flägi	3	flägin
+treeni	3	treenin
+gymi	3	gymin
+cool	2
+nice	2
+must	2
+slop	2
+coolisti	3
+coolimpi	3
+nicee	3
+nicesti	3
+nicein	3
+hevimpi	3
+hevisti	3
+droppaa	3	dropata
+droppaus	3
+sloppaa	3	slopata
+hypettää	3
+hypetän	3
+hypettämään	3
+hype	3
+hypee	3
+hypeä	3
+hypetys	3
+boostaa	3	boostata
+buustaa	3	buustata
+draivaa	3	draivata
+feilaa	3	feilata
+feikkaa	3	feikata
+postaa	3	postata
+postaus	3
+postauksen	3
+kommaa	3	kommata
+tägää	3	tägätä
+skrollaa	3	skrollata
+scrollaa	3	scrollata
+swaippi	3
+lagaa	3	lagata
+glitchaa	3	glitchata
+crashaa	3
+crashas	3
+crashasi	3
+crashata	3
+fiksaa	2	fiksata
+fixaa	3
+fixaan	3
+fixata	3
+releasaa	3
+releasata	3
+promptaa	3	promptata
+pitchaa	3	pitchata
+geimaa	3	geimata
+flippaa	3	flipata
+blokkaa	3	blokata
+ghostaa	3	ghostata
+deittailla	3
+spämmää	3	spämmätä
+trollaa	3	trollata
+joinaa	3	joinata
+checkaa	3	checkata
+tsekkaus	3
+speksaa	3	speksata
+buukkaa	3	buukata
+relaa	3	relata
+chillii	4
+chillimpi	3
+easy	3
+iisi	3
+iisii	4
+iisisti	3
+fancy	3
+legit	3
+fake	3
+fresh	3
+crazy	3
+awesome	3
+amazing	3
+epic	3
+whatever	3
+anyway	3
+btw	3
+please	3
+thanks	3
+thx	3
+literally	3
+actually	3
+obviously	3
+honestly	3
+vibailla	3
+weirdo	3
+weird	3
+awkward	3
+deadline	3
+deadlinen	3
+deadlinet	3
+deadlineen	3
+flow	3
+issue	3
+issuen	3
+issuet	3
+issueta	3
+crew	3
+crewn	3
+feature	3
+featuren	3
+featuret	3
+updaten	3
+updatee	3
+overkill	3
+mindset	3
+feedback	3
+feedbackin	3
+feedbackia	3
+randomeja	3
+lookki	3
+lookin	3
+lookit	3
+setti	3	setin
+nerffi	2	nerfin
+buffi	2	bufin
+stoori	2	stoorin
+lägi	2	lägin
+faili	3	failin
+spämmi	3	spämmin
+branchi	3	branchin
+feedbäkki	3	feedbäkin
+nuubi	3	nuubin
+skini	3	skinin
+lootti	3	lootin
+budjetti	3	budjetin
+leveli	3	levelin
+likee	2	liketä
+nerffaa	3	nerfata
+nerffattu	3
+nerffata	3
+buffaa	3	bufata
+buffattu	3
+buffata	3
+likettää	3
+likettäny	3
+liketin	3
+vaibaa	3	vaibata
+flexaa	3	flexata
+lit	3
+striimaa	3	striimata
+linkkaa	3	linkata
+kalenteroi	3
+kalenteroida	3
+kalenteroin	3
+pushaa	3	pushata
+debugaa	3	debugata
+releasee	3	releaseta
+releaset	3
+repot	3
+repossa	3
+repoon	3
+dedis	3
+dediksen	3
+dedikset	3
+sync	3
+synkkaa	3	synkata
+noob	3
+grindaa	3	grindata
+spawnaa	3	spawnata
+op	3
+treenaa	3	treenata
+pliis	3
+plis	3
+thänks	3
+oujee	3
+sheivaa	3	sheivata
+bookkaa	3	bookata
+propsit	3
+propsii	3
+respect	3
+dm	3
+gg	3
+basic	3
+bugaa	3	bugata
+kopsaa	3	kopsata
+koodaa	3	koodata
+miittaa	3	miitata
+pelaa	3	pelata
+stalkkaa	3	stalkata
+bännää	3	bännätä
+klikkaa	3	klikata
+googlaa	3	googlata
+treidaa	3	treidata
+dissaa	3	dissata
+diggaa	3	digata
+dumppaa	3	dumpata
+mokaa	3	mokata
+skuulaa	3	skuulata
+likettäis	3
+bämä	2	bämän
 # Words the build's own filters would drop, kept as often as the corpora have them: real words that
 # are also another without its dots ("naista", "näistä") or one slip away ("puuha"), and loans
 # English uses far more ("piano").

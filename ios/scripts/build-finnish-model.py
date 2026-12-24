@@ -77,6 +77,10 @@ ABBREVIATION = re.compile(
     "sh|shr|sk|skr|sl|sm|sn|sp|spl|spr|sr|st|str|sv|sw|th|thr|tr|ts|tw|wh|št)[aeiouyäöå])"
     "[^aeiouyäöå]{2}.*")
 ABBREVIATION_COST = 20
+# Pieces of web addresses count as abbreviations, or "cool" swipes as "com".
+ADDRESS_PARTS = {"com", "www", "http", "https", "html", "org", "net", "the", "of", "and"}
+# fi-extra-words.tsv's tiers, in nats.
+TIER_COST = {"0": 7.2, **BUILD["TIER_COST"], "4": 15.0}
 # How nearly every speech in parliament opens.
 ADDRESS = re.compile(r"\b(kunnioitettu |arvoisa |herra |rouva )+(puhemies|puhenainen)\b[,!.]?", re.I)
 # Spoken endings, written -> said: "sanaksi" -> "sanaks", "tulisi" -> "tulis", "tullut" -> "tullu",
@@ -270,6 +274,29 @@ def spoken_forms(words, names, shares):
     return forms
 
 
+def inflected(word, part):
+    """The forms of a loan in fi-extra-words.tsv with their tiers, from its second principal part: a
+    verb's infinitive ("droppaa", "dropata") or a noun's genitive ("droppi", "dropin")."""
+    back = set("aou") & set(word)
+    a, o, u = "aou" if back else "äöy"
+    if part.endswith("n"):
+        weak = part[:-1]
+        forms = ["n", "t", "ss" + a, "st" + a, "ll" + a, "lt" + a, "lle"]
+        yield from ((weak + end, "3") for end in forms)
+        yield word + a, "3"
+        if word[-1] == "i":
+            yield word[:-1] + "ej" + a, "3"
+            yield word + "in", "4"
+            yield word + "i", "4"
+        return
+    # "fiksaa" -> "fiksa", "mergee" -> "merge"
+    stem, weak = word[:-1], part[:-2]
+    forms = [word + end for end in ("n", "t", "tk" + o, f"m{a}{a}n", f"m{a}{a}", f"m{a}ss{a}", f"m{a}st{a}")]
+    forms += [stem + end for end in ("s", "si", "sin", "sit", "is", "isin", "isit", f"nn{u}t", "nn" + u)]
+    forms += [weak + end for end in ("t" + a, f"t{a}{a}n", f"t{a}{a}", "ttiin", "ttii", "tt" + u)]
+    yield from ((form, "3") for form in forms)
+
+
 def noun_forms(words, names):
     """Inflections of nouns in o, u, y and ö, whose stem never changes, once the corpora show the
     noun with its genitive and a case ("sipaisu", "sipaisun", "sipaisulla")."""
@@ -304,12 +331,13 @@ def main(work, folder):
     extra, as_counted = {}, set()
     for line in (HERE / "fi-extra-words.tsv").read_text(encoding="utf-8").splitlines():
         if line and not line.startswith("#"):
-            word, tier = line.split("\t")
+            word, tier, *part = line.split("\t")
             assert WORD.fullmatch(word), word
             if tier == "=":
                 as_counted.add(word)
-            else:
-                extra[word] = TOTAL * math.exp(-BUILD["TIER_COST"][tier])
+                continue
+            for form, cost in [(word, tier), *(inflected(word, part[0]) if part else [])]:
+                extra[form] = max(extra.get(form, 0), TOTAL * math.exp(-TIER_COST[cost]))
     uses = {w: web[w] + speech[w] for w in set(web) | set(speech)}
     words = counted = weighted(web, speech)
     words = {w: c for w, c in words.items() if uses[w] >= MIN_USES and (len(w) > 1 or w in extra)
@@ -318,7 +346,8 @@ def main(work, folder):
     slipped = {w for w, c in kept.items() if speech[w] < 2 and any(kept.get(s, 0) >= SLIP_RATIO * c for s in slips(w))}
     words = {w: c for w, c in kept.items() if w not in slipped}
     words.update((w, counted[w]) for w in sorted(as_counted) if w in counted)
-    abbreviations = {w for w in words if ABBREVIATION.fullmatch(w) and w not in as_counted}
+    abbreviations = {w for w in words if (w in ADDRESS_PARTS or ABBREVIATION.fullmatch(w))
+                     and w not in as_counted}
     for w in abbreviations:
         words[w] /= ABBREVIATION_COST
     names = {w for w in words if cap[w] + speech_cap[w] > low[w] + speech_low[w]}

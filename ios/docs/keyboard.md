@@ -372,15 +372,15 @@ their capital: of the names typed all lowercase, 10.65% come out capitalised (0%
 phone's dictionary on the simulator, which has no Polish word data, and 0% without the list).
 With English as the second language, Polish makes 85.0% fewer errors (86.4% alone: English
 takes "cos", "troche", "beda" as its words) and English is unchanged.
-Finnish reads `fi.hextm` (250,000 words, 256,086 pairs, 6.20 MB), `fi.validb` (1,572,733 words,
-4,466,765 bytes) and `fi.capitals` (19,317 words), all built by `scripts/build-finnish-model.py`
+Finnish reads `fi.hextm` (250,000 words, 257,716 pairs, 6.20 MB), `fi.validb` (1,574,685 words,
+4,469,569 bytes) and `fi.capitals` (19,301 words), all built by `scripts/build-finnish-model.py`
 from ParaCrawl 9's web pages and ParlaMint's parliament (Settings › Acknowledgements). iOS's own
 Finnish dictionary fixed nothing on an iPhone ("hyvaa" stayed) and takes any letters for a word on
 the simulator, and the free Finnish dictionaries are GPL. Finnish inflects too much for any list to
 hold every form, hence a model larger than the others' 3.6 MB: a swipe reads only the model's words,
 and an inflection in neither file ("talossanikin") is left alone when tapped unless a likely word is
 near. Neither corpus writes spoken Finnish, so `scripts/fi-extra-words.tsv` lists words ("mä",
-"oon") and the build derives spoken endings from written words ("sanaksi" -> "sanaks", "tullut" ->
+"oon") and English loans with their forms ("fiksata", "fiksaa", "fiksattu") and the build derives spoken endings from written words ("sanaksi" -> "sanaks", "tullut" ->
 "tullu", "punainen" -> "punanen", "nopea" -> "nopee", "mennään" -> "mennää"), each as often as the
 interviews in Samples of Spoken Finnish make that change; only "onko" -> "onks" and "tuletko" ->
 "tuletsä", younger than the interviews, are guesses. The spoken words keep some slips: a dropped last
@@ -388,9 +388,9 @@ n ("mennää") is no longer corrected.
 On the held-out Finnish replay (`scripts/typing-gate.py run … fi`): 81.20% fewer word errors than
 the raw taps, 0.27% of correctly typed words changed, 5/5 critical cases (79.83% and 0.29% with a
 first model of 160,000 words). With every ä, ö and
-å typed as a or o, 91.45% of the words that had one get it back (through Android's engine on a computer); one that is a word without its
+å typed as a or o, 91.71% of the words that had one get it back (through Android's engine on a computer); one that is a word without its
 dots too stays ("älä" typed "ala"). Synthetic swipes of 1,000 other sentences, through Android's
-reader: the first reading is right for 84.7% of all words and one of the first four for 91.6% (83.1%
+reader: the first reading is right for 84.6% of all words and one of the first four for 91.5% (83.1%
 and 90.1% with the first model), counting words the model lacks as wrong. A double last
 letter hardly shows in a path, so "päivää" reads as "päivä" first unless the finger loops or holds on the last ä. ParaCrawl's
 pornography and gambling adverts keep their words but give no next words, and its abbreviations and
