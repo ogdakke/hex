@@ -120,6 +120,55 @@ extension FullKeyboardEngineTests {
         XCTAssertEqual(field.text, "hell people ", "only right after the swipe; the space a tap brought stays")
     }
 
+    /// An iPhone tester: a swipe read the wrong word, delete took it back, and the word tapped
+    /// instead went against the one before ("Koitinswaippaa"). The space the swipe added stays
+    /// pending for the next word, as after a swiped word: a mark still goes against the word
+    /// before, and another delete, a moved cursor or a typed space ends it.
+    func testAWordTappedAfterASwipedOneWasDeletedKeepsItsSpace() throws {
+        func deleted(_ text: String) throws -> (FixtureTextTarget, KeyboardKeyPlaneView) {
+            let (field, plane) = try swipeKeyboard(text)
+            swipe("world", on: plane)
+            tap(.delete, on: plane)
+            XCTAssertEqual(field.text, text)
+            return (field, plane)
+        }
+        let (field, plane) = try deleted("hello")
+        plane.engine.textDidChange()
+        for letter in "you" { tap(.character(String(letter)), on: plane) }
+        XCTAssertEqual(field.text, "hello you", "after the host's echo too")
+
+        let (mark, marks) = try deleted("hello")
+        tap(.layerSwitch(.numbers), on: marks)
+        tap(.character(","), on: marks)
+        XCTAssertEqual(mark.text, "hello,")
+
+        let (spaced, spaces) = try deleted("hello")
+        tap(.space, on: spaces)
+        tap(.character("y"), on: spaces)
+        XCTAssertEqual(spaced.text, "hello y", "one space, not two")
+
+        let (again, deletes) = try deleted("hello")
+        tap(.delete, on: deletes)
+        tap(.character("p"), on: deletes)
+        XCTAssertEqual(again.text, "hellp", "deleting on edits the word before")
+
+        let (typed, own) = try deleted("hello ")
+        tap(.character("y"), on: own)
+        XCTAssertEqual(typed.text, "hello y", "your own space was never taken")
+
+        let (start, empty) = try deleted("")
+        tap(.character("y"), on: empty)
+        XCTAssertEqual(start.text, "y")
+
+        let (moved, cursor) = try deleted("hello")
+        moved.adjustTextPosition(byCharacterOffset: -5)
+        cursor.engine.textDidChange()
+        moved.adjustTextPosition(byCharacterOffset: 5)
+        cursor.engine.textDidChange()
+        tap(.character("y"), on: cursor)
+        XCTAssertEqual(moved.text, "helloy", "a moved cursor ends it")
+    }
+
     /// Record typing logs: "two" swiped three times running for "yep", each deleted, while the
     /// strip offered "yep". A word taken back right after its swipe isn't the next swipe's word
     /// at that place: its next reading goes in, and the strip may still offer the word. Every

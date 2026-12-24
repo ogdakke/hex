@@ -494,7 +494,8 @@ extension FullKeyboardEngine {
         )
     }
 
-    /// Takes back what a swipe typed when it is still right before the cursor.
+    /// Takes back what a swipe typed when it is still right before the cursor. The space it
+    /// added goes too, but stays pending: a word tapped instead goes in after one.
     func deleteSwipedWord(_ swiped: SwipedWord) -> Bool {
         guard let before = typingContext, before.hasSuffix(swiped.inserted) else { return false }
         typingLog?.edit("delete", [
@@ -511,6 +512,7 @@ extension FullKeyboardEngine {
         tokenTaps.removeAll()
         lastSpaceAt = nil
         didEdit()
+        if swiped.inserted.first == " " { deletedSwipeSpaceBefore = typingContext }
         return true
     }
 }

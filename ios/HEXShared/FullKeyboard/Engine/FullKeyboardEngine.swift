@@ -338,6 +338,7 @@ final class FullKeyboardEngine {
         tokenTaps.removeAll()
         swipedWord = nil
         swipeRetries.forget()
+        deletedSwipeSpaceBefore = nil
         finishedWord = nil
         stagedOwnWord = nil
         LearnedWordsStore.beginSession()
@@ -373,6 +374,7 @@ final class FullKeyboardEngine {
         suggestionSpaceBefore = nil
         tokenTaps.removeAll()
         swipedWord = nil
+        deletedSwipeSpaceBefore = nil
         finishedWord = nil
         stagedOwnWord = nil
         retroactiveRepair.cursorMoved()
@@ -396,6 +398,7 @@ final class FullKeyboardEngine {
         retroactiveRepair.cursorMoved()
         swipedWord = nil
         swipeRetries.forget()
+        deletedSwipeSpaceBefore = nil
         autocorrect.clearDismantledCorrection()
     }
 
@@ -856,6 +859,7 @@ final class FullKeyboardEngine {
         forgetTypingContext()
         lastSpaceAt = nil
         swipedWord = nil
+        deletedSwipeSpaceBefore = nil
     }
 
     /// The trackpad moved the cursor `offset` UTF-16 units: what the keys knew of the text
@@ -1399,6 +1403,9 @@ final class FullKeyboardEngine {
     var swipedWord: SwipedWord?
     /// Words just taken back after swipes typed them, which the next swipe there skips.
     let swipeRetries = SwipeRetries()
+    /// The text before the cursor right after delete took back a swiped word and the space it
+    /// added: that space stays pending there (`spaceBeforeNextWord`).
+    var deletedSwipeSpaceBefore: String?
     /// Settings › Labs › Delete swiped words letter by letter (off by default).
     var deletesSwipedWordsLetterByLetter = false
     /// From a touch becoming a swipe until it ends.

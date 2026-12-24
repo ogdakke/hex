@@ -93,16 +93,20 @@ extension FullKeyboardEngine {
     }
 
     /// Types the held space before `text`, the next key, when it starts another word (anything
-    /// that does not attach to the previous word); else a swiped word's (`spaceAfterSwipedWord`).
+    /// that does not attach to the previous word), as well as the one a swiped word took with it
+    /// when delete took it back; else a swiped word's (`spaceAfterSwipedWord`).
     func spaceBeforeNextWord(_ text: String) {
-        guard spacePending, let first = text.first, !Self.attachesAfterWord(first, before: typingContext) else {
+        let afterDelete = deletedSwipeSpaceBefore != nil && deletedSwipeSpaceBefore == typingContext
+        guard spacePending || afterDelete, let first = text.first,
+              !Self.attachesAfterWord(first, before: typingContext) else {
             return spaceAfterSwipedWord(before: text)
         }
         retroactiveRepair.clearTransient()
         suggestionSpaceBefore = nil
+        deletedSwipeSpaceBefore = nil
         typingLog?.edit("insert", [
             TypingLogField("inserted", .string(" ")),
-            TypingLogField("src", .string("held_space")),
+            TypingLogField("src", .string(afterDelete ? "swipe_space" : "held_space")),
         ])
         rememberTypingContext(before: typingContext, inserted: " ")
         withOwnEdit { target.insertText(" ") }
