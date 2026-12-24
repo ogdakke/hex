@@ -385,7 +385,7 @@ near. Neither corpus writes spoken Finnish, so `scripts/fi-extra-words.tsv` list
 interviews in Samples of Spoken Finnish make that change; only "onko" -> "onks" and "tuletko" ->
 "tuletsä", younger than the interviews, are guesses. The spoken words keep some slips: a dropped last
 n ("mennää") is no longer corrected.
-On the held-out Finnish replay (`scripts/typing-gate.py run … fi`): 81.52% fewer word errors than
+On the held-out Finnish replay (`scripts/typing-gate.py run … fi`): 81.20% fewer word errors than
 the raw taps, 0.27% of correctly typed words changed, 5/5 critical cases (79.83% and 0.29% with a
 first model of 160,000 words). With every ä, ö and
 å typed as a or o, 91.45% of the words that had one get it back (through Android's engine on a computer); one that is a word without its
