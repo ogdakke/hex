@@ -1071,12 +1071,12 @@ final class AutocorrectEngine {
                 if language.usesEnglishFixes, cased.contains(" ") {
                     cased = cased.split(separator: " ").map { $0 == "i" ? "I" : String($0) }.joined(separator: " ")
                 }
-                // The German and English models are lowercase throughout: a corrected word the
+                // The German, English and Finnish models are lowercase throughout: a corrected word the
                 // dictionary knows only capitalised ("mray" -> "Mary"), `de.capitals` calls a noun
                 // ("hsus" -> "Haus") or the model spells its own way ("chatgtp" -> "ChatGPT") takes
-                // it, as the no-replacement path does below. One word only: a split reading keeps
-                // its second word as read.
-                if addsCapitals, !cased.contains(" "), language == .german || language == .english {
+                // it, as the no-replacement path does below ("helsingissa" -> "Helsingissä"). One
+                // word only: a split reading keeps its second word as read.
+                if addsCapitals, !cased.contains(" "), [.german, .english, .finnish].contains(language) {
                     cased = nounCapitalised(for: cased, typed: token) ?? cased
                 }
                 if recordsNeuralDiagnostic { lastFixNeuralDiagnostic = decision.neuralDiagnostic }

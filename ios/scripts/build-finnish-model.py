@@ -98,6 +98,8 @@ SPOKEN = [(re.compile(ending), spoken) for ending, spoken in (
 # Everyday words ("täällä") are commoner said than written: the interviews' written forms add this share of
 # the weight, for words said MIN_TALK times.
 TALK_SHARE, MIN_TALK = 0.1, 20
+# How much commoner "työtä" must be than "työtää" for swipes not to offer the longer one.
+LINGER_RATIO = 50
 # "punainen" -> "punanen" and its cases, "yhden" -> "yhen": measured the same way.
 INEN = re.compile("(.+[aouäö])i(nen|s(?:en|et|t[aä]|i[aä]|een|ess[aä]|est[aä]|ell[aä]|elle|eksi|esti))")
 # "onko" -> "onks" and "tuletko" -> "tuletsä" are younger than the interviews: guesses.
@@ -296,6 +298,13 @@ def spoken_forms(words, names, shares):
     return forms
 
 
+def lingering(words, spoken, extra):
+    """Spoken forms that a finger resting on a swipe's last letter would read as, in place of a far commoner
+    word: "työtää" (työtään) for "työtä"."""
+    return {w for w in spoken if w[-1] == w[-2] and words[w] <= spoken[w] and w not in extra
+            and words.get(w[:-1], 0) >= LINGER_RATIO * words[w]}
+
+
 def inflected(word, part):
     """The forms of a loan in fi-extra-words.tsv with their tiers, from its second principal part: a
     verb's infinitive ("droppaa", "dropata") or a noun's genitive ("droppi", "dropin")."""
@@ -462,13 +471,15 @@ def main(work, folder):
     for w in noun_forms(words, names):
         words.setdefault(w, scale["web"])
     # Loudest last: a hand-written word's tier, a spoken form's share, or its own count.
-    for w, c in [*spoken_forms(words, names, shares).items(), *extra.items()]:
+    spoken = spoken_forms(words, names, shares)
+    for w, c in [*spoken.items(), *extra.items()]:
         words[w] = max(words.get(w, 0), c)
     is_name = capitalised(words, extra, low, cap, speech_low, speech_cap)
     for w in name_forms(words, is_name, cap):
         words.setdefault(w, scale["web"])
         is_name.add(w)
-    ranked = sorted(words, key=lambda w: (-words[w], w))
+    tapped_only = lingering(words, spoken, extra)
+    ranked = sorted(words, key=lambda w: (w in tapped_only, -words[w], w))
     vocab = {w: words[w] for w in ranked[:MODEL_WORDS]}
     print(f"{web_total:,.0f} web and {speech_total:,} parliament words; {len(words):,} spellings kept, "
           f"{len(slipped):,} slips left out")

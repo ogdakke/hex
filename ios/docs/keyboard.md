@@ -372,8 +372,8 @@ their capital: of the names typed all lowercase, 10.65% come out capitalised (0%
 phone's dictionary on the simulator, which has no Polish word data, and 0% without the list).
 With English as the second language, Polish makes 85.0% fewer errors (86.4% alone: English
 takes "cos", "troche", "beda" as its words) and English is unchanged.
-Finnish reads `fi.hextm` (250,000 words, 257,998 pairs, 6.20 MB), `fi.validb` (1,588,829 words,
-4,501,113 bytes) and `fi.capitals` (45,389 words), all built by `scripts/build-finnish-model.py`
+Finnish reads `fi.hextm` (250,000 words, 257,766 pairs, 6.20 MB), `fi.validb` (1,588,829 words,
+4,501,073 bytes) and `fi.capitals` (45,389 words), all built by `scripts/build-finnish-model.py`
 from ParaCrawl 9's web pages and ParlaMint's parliament (Settings › Acknowledgements). iOS's own
 Finnish dictionary fixed nothing on an iPhone ("hyvaa" stayed) and takes any letters for a word on
 the simulator, and the free Finnish dictionaries are GPL. Finnish inflects too much for any list to
@@ -396,7 +396,9 @@ wrongly. Swipes have settings of their own (`SwipeDecoder.Parameters.tuned(for:)
 synthetic swipes of the dev sentences. On 9,441 synthetic swipes of held-out words the model has, the
 first reading is right for 90.8% and one of the first four for 98.9% (89.7% and 98.4% with the shared
 settings); sloppier dev swipes go from 77.0% to 78.6%. No real Finnish swipes have been measured. A double last
-letter hardly shows in a path, so "päivää" reads as "päivä" first unless the finger loops or holds on the last ä. ParaCrawl's
+letter hardly shows in a path, so "päivää" reads as "päivä" first unless the finger loops or holds on the last ä.
+A spoken form fifty times rarer than the word it adds a letter to ("työtää" for "työtä") is only tapped,
+or resting on the last key would write it. ParaCrawl's
 pornography and gambling adverts keep their words but give no next words, and its abbreviations and
 part names (`ABBREVIATION`) weigh a twentieth: "hdmi" was what a swipe of a missing "hemo" read as.
 
