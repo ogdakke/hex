@@ -308,7 +308,7 @@ scattered over the model's list (`TypingDecoder.tieOrder`), so it is as arbitrar
 before but the same every time. The list's own order would be the same every time too,
 but always keeps the words that sort first ("toma" over "tomo").
 Shortcuts, learned fixes, contractions, and words you kept still come first. Other
-layouts (Svenska, Deutsch, Français (Canada), Français (Suisse), Română, Nederlands, Русский, Українська, Ελληνικά) keep the dictionary
+layouts (Svenska, Suomi, Deutsch, Français (Canada), Français (Suisse), Română, Nederlands, Русский, Українська, Ελληνικά) keep the dictionary
 engine in their own language, and Srpski (no iOS dictionary) none, never the English
 model, except as bilingual autocorrect's second language (below). The
 models (`HEXKeyboard/TypingModel/en.hextm` and `es.hextm`, about 3.6 MB each) are
@@ -867,7 +867,7 @@ tell, both languages', in turn. In the simulator the English
 keyboard alone changed 34 of 77 common French words and the French keyboard alone 27 of
 80 English words; with both chosen, none. Any two Latin-script languages with an iOS
 dictionary pair this way (English with Français, Deutsch, Italiano, Português, Polski,
-Čeština, Norsk, Svenska, Română, Nederlands, Español, or two of those), whatever their order; Polski's simulator
+Čeština, Norsk, Svenska, Suomi, Română, Nederlands, Español, or two of those), whatever their order; Polski's simulator
 dictionary takes every word, so the any-word guard (#2143) leaves it out there. The words before
 count for a language when only its dictionary knows them, or, from three letters, when
 both do but only its typing model has them among its commonest (iOS's French and German
@@ -943,8 +943,8 @@ keyboard lists Czech's "Czech-Slovak" layouts, iOS 26.5 and 27.2 runtimes); Magy
 "QWERTZ – Magyar" and "QWERTY – Magyar", the standard Hungarian QWERTZ with every accented
 vowel on a held key, Z and Y swapped on the second (Apple's own Hungarian layout list wasn't
 read on a simulator for this change); Srpski
-QWERTZ (Hex's, though Apple now adds it as QWERTY), QWERTY, AZERTY. Norsk, Svenska (Apple's one software
-layout for it is "QWERTY-Swedish-Finnish", `InputMode_sv`), Русский, Українська and Ελληνικά keep their
+QWERTZ (Hex's, though Apple now adds it as QWERTY), QWERTY, AZERTY. Norsk, Svenska and Suomi (Apple's one software
+layout for Swedish is "QWERTY-Swedish-Finnish", `InputMode_sv`), Русский, Українська and Ελληνικά keep their
 one layout (Apple also offers a phonetic "Russian – QWERTY", not built). The plain
 layouts are the same 26 letters in every language, with the language's bottom row and
 123 pages; only the letters move (`KeyboardLetterLayout`, `KeyboardLanguage.letterRows(_:)`).
@@ -983,7 +983,9 @@ and the other letters Apple's Swedish options in Apple's arrangement, `AccentCat
 `swedishOrder`, read with every key held on iOS 27.2; its 123 page's $ holds kr second and
 its other symbols are English's; its smart quotes are ” and ’ to open and to close, as Apple's
 Swedish keyboard types them on iOS 26.5 and 27.2; one difference from Apple's: a held capital
-S offers ẞ, as in every Hex layout, where Apple's Swedish offers none), Español (`ñ` ending row 2; beside English, the
+S offers ẞ, as in every Hex layout, where Apple's Swedish offers none), Suomi (Svenska's keys,
+held letters and quotes, the layout Apple names for both; no kr on $, and € on the #+= page holds
+€ $ £ ¥ ₩ ₽), Español (`ñ` ending row 2; beside English, the
 first of the two's keys, above),
 Deutsch (QWERTZ with `ü`, `ö ä`), Italiano and Português on the English letters
 (Apple's keyboards for them are QWERTY), Français (France) on Apple's "AZERTY – French" (rows of

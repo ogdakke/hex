@@ -6,7 +6,7 @@ import UIKit
 /// `--snap-state full-keyboard-<state>[-dark|-dark-field]` is passed on Simulator.
 /// `-dark` is a dark app; `-dark-field` is a light app whose field asks for a dark keyboard.
 /// The layout follows `--dictation-language` (Automatic, English, without it), or
-/// `--keyboard-layout nb|sv|es|de|it|fr|fr-CA|fr-CH|pt|pl|cs|sk|hu|nl|ro|ru|uk|el|sr-Latn|ko|en` pins it; drafts are in the layout's language.
+/// `--keyboard-layout nb|sv|fi|es|de|it|fr|fr-CA|fr-CH|pt|pl|cs|sk|hu|nl|ro|ru|uk|el|sr-Latn|ko|en` pins it; drafts are in the layout's language.
 /// `--keyboard-letters qwerty|qwertz|azerty|dvorak|own` arranges its letters (its own without it).
 /// `--accent-key ø` (or Cyrillic `е`, `ь`, `ʼ`, Greek `α`, `σ`, `t` on Romanian, `o` on Hungarian, or `j` on Dutch) picks the key the `accents` state holds; `--emoji-query kiss` what `emoji-search` types.
 /// Emoji states (`emoji`, `emoji-search`, `emoji-tones`, `emoji-food`, `emoji-strip`) turn
@@ -78,6 +78,15 @@ struct FullKeyboardSnapshotStage: View {
             case "typing": "Kommer tio min se"
             case "accents": Self.accentKey == "e" ? "Kaf" : "Bl"
             default: "Kommer tio min sent, "
+            }
+        case .finnish:
+            return switch state {
+            case "inserted": "Olen kymmenen min myöhässä, kotona 19.30. Aloita ilman minua."
+            case "numbers": "Olen kymmenen min myöhässä, kotona 19.3"
+            case "shift": "Olen kymmenen min myöhässä. "
+            case "typing": "Olen kymmenen min myöh"
+            case "accents": Self.accentKey == "e" ? "Kaf" : "Bl"
+            default: "Olen kymmenen min myöhässä, "
             }
         case .norwegian:
             return switch state {
@@ -381,6 +390,7 @@ private struct FullKeyboardFixture: UIViewRepresentable {
                 let serbian = FullKeyboardSnapshotStage.layout == .serbianLatin
                 let ownLetters: [String: String] = switch FullKeyboardSnapshotStage.layout {
                 case .swedish: ["e": "é", "ö": "ø", "ä": "æ"]
+                case .finnish: ["e": "é", "s": "š", "z": "ž", "ö": "ø", "ä": "æ"]
                 case .polish: ["e": "ę", "a": "ą", "c": "ć", "l": "ł", "n": "ń", "o": "ó", "s": "ś", "z": "ż"]
                 case .romanian: ["a": "ă", "i": "î", "s": "ș", "t": "ț"]
                 case .czech: ["e": "ě", "r": "ř", "u": "ů", "a": "á", "c": "č", "s": "š", "z": "ž", "y": "ý", "n": "ň"]

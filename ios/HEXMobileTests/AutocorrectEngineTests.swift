@@ -1088,6 +1088,30 @@ final class AutocorrectEngineTests: XCTestCase {
         XCTAssertTrue(swedish.suggestions(beforeInput: "kottb", field: .text, autocorrectionType: .default).isEmpty)
     }
 
+    /// Finnish uses the iPhone's fi dictionary the same way, never Swedish's or Estonian's. Its
+    /// case endings after a colon ("EU:n") and hyphenated compounds ("linja-auto") are left as typed.
+    func testFinnishUsesTheIPhonesDictionaryAndNeverAnotherLanguages() {
+        let finnish = stubbed {
+            $0.valid = ["hyvää", "päivää", "kiitos", "hei", "ja", "minä", "linja", "auto"]
+            $0.guessTable = ["hyvaa": ["hyvää", "hyvä"], "paivaa": ["päivää"], "kiitoss": ["kiitos"], "n": ["en"], "autoo": ["auto"]]
+        }
+        finnish.setLanguage(.finnish, available: ["sv_SE", "et_EE", "fi_FI", "en_US"])
+        XCTAssertTrue(finnish.hasDictionary)
+        XCTAssertEqual(fix(finnish, "hyvaa"), "hyvää")
+        XCTAssertEqual(fix(finnish, "Paivaa"), "Päivää")
+        XCTAssertEqual(fix(finnish, "kiitoss"), "kiitos")
+        XCTAssertNil(fix(finnish, "hei"), "a word stays")
+        XCTAssertNil(AutocorrectEngine.currentToken(in: "EU:n"), "a case ending is no word of its own")
+        XCTAssertNil(AutocorrectEngine.currentToken(in: "linja-autoo"), "nor is a compound's second half")
+        XCTAssertEqual(AutocorrectEngine.sentenceStarters(.finnish), ["minä", "se", "ei"])
+        XCTAssertEqual(AutocorrectEngine.clauseStarters(.finnish), ["ja", "mutta", "että"])
+        XCTAssertEqual(AutocorrectEngine.commonWords(.finnish), ["ja", "on", "ei", "se", "että", "ole"])
+
+        finnish.setLanguage(.finnish, available: ["sv_SE", "et_EE", "en_US"])
+        XCTAssertFalse(finnish.hasDictionary)
+        XCTAssertNil(fix(finnish, "hyvaa"), "as typed")
+    }
+
     /// Dutch types with iOS's nl dictionary, no typing model of its own: a missing diaeresis or
     /// acute is the cheapest fix there is ("ideeen" -> "ideeën", "Belgie" -> "België",
     /// "geinteresseerd" -> "geïnteresseerd"), and a word the dictionary knows stays ("een",

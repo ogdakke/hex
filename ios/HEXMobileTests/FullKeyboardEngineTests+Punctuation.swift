@@ -184,6 +184,10 @@ extension FullKeyboardEngineTests {
         smartField(language: .swedish)
         keys("\"hej\" 'ok' det's")
         XCTAssertEqual(target.text, "\u{201D}hej\u{201D} \u{2019}ok\u{2019} det\u{2019}s")
+        // Finnish writes the same marks (vaa'an, ”hei”).
+        smartField(language: .finnish)
+        keys("\"hei\" 'ok' vaa'an")
+        XCTAssertEqual(target.text, "\u{201D}hei\u{201D} \u{2019}ok\u{2019} vaa\u{2019}an")
     }
 
     /// Apple's keyboard (black box, iOS 27.2) puts , . ! ? ; : and ) against a picked

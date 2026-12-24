@@ -157,6 +157,9 @@ nonisolated enum AccentCatalog {
         "c": "c ç č ĉ", "n": "ŋ ṉ ṋ ň ñ n", "$": "$ kr ¢ € £ ¥ ₩ ₽",
     ]) { _, swedish in swedish }
 
+    /// Finnish's: Swedish's letters (the same Apple layout) with English's held $, no kr.
+    private static let finnishOrder: [String: String] = swedishOrder.merging(englishOrder.filter { $0.key == "$" }) { _, english in english }
+
     private static func displayOrder(for language: KeyboardLanguage) -> [String: String] {
         switch language {
         case .english: englishOrder
@@ -164,6 +167,7 @@ nonisolated enum AccentCatalog {
         case .greek: greekOrder
         case .czech: czechOrder
         case .swedish: swedishOrder
+        case .finnish: finnishOrder
         default: [:]
         }
     }

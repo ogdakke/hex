@@ -844,6 +844,7 @@ final class KeyboardLayoutTests: XCTestCase {
             .english: ["qwertyuiop", "asdfghjkl", "zxcvbnm"],
             .norwegian: ["qwertyuiopå", "asdfghjkløæ", "zxcvbnm"],
             .swedish: ["qwertyuiopå", "asdfghjklöä", "zxcvbnm"],
+            .finnish: ["qwertyuiopå", "asdfghjklöä", "zxcvbnm"],
             .spanish: ["qwertyuiop", "asdfghjklñ", "zxcvbnm"],
             .german: ["qwertzuiopü", "asdfghjklöä", "yxcvbnm"],
             .italian: ["qwertyuiop", "asdfghjkl", "zxcvbnm"],
@@ -890,6 +891,7 @@ final class KeyboardLayoutTests: XCTestCase {
             .serbianLatin: [.qwertz, .qwerty, .azerty],
             .norwegian: [.own],
             .swedish: [.own],
+            .finnish: [.own],
             .russian: [.own],
             .ukrainian: [.own],
             .greek: [.own],
@@ -908,6 +910,7 @@ final class KeyboardLayoutTests: XCTestCase {
         XCTAssertEqual(KeyboardLanguage.german.layoutName(.own), "QWERTZ – Deutsch")
         XCTAssertEqual(KeyboardLanguage.spanish.layoutName(.own), "QWERTY – Español")
         XCTAssertEqual(KeyboardLanguage.swedish.layoutName(.own), "QWERTY – Svenska")
+        XCTAssertEqual(KeyboardLanguage.finnish.layoutName(.own), "QWERTY – Suomi")
         XCTAssertEqual(KeyboardLanguage.english.layoutName(.dvorak), "Dvorak")
         XCTAssertEqual(KeyboardLanguage.czech.layoutName(.own), "QWERTZ – Čeština")
         XCTAssertEqual(KeyboardLanguage.czech.layoutName(.qwerty), "QWERTY – Čeština")
@@ -1665,7 +1668,7 @@ final class KeyboardLayoutTests: XCTestCase {
             (375, .portrait, 0), (402, .portrait, 0), (440, .portrait, 0),
             (667, .landscape, 0), (874, .landscape, 0), (956, .landscape, 60),
         ]
-        for language in [KeyboardLanguage.norwegian, .swedish, .german] {
+        for language in [KeyboardLanguage.norwegian, .swedish, .finnish, .german] {
             for (width, orientation, inset) in cases {
                 let layout = KeyboardLayout(width: width, orientation: orientation, horizontalInset: inset, language: language)
                 let english = KeyboardLayout(width: width, orientation: orientation, horizontalInset: inset)
@@ -2257,6 +2260,20 @@ final class KeyboardLayoutTests: XCTestCase {
         for letter in "etyuioasdgklöäzcn" {
             XCTAssertNotNil(AccentCatalog.arrangement(for: String(letter), uppercase: false, language: .swedish), "\(letter): Apple's arrangement")
         }
+        // Finnish: the same Apple layout, so Swedish's letters (š and ž of its loanwords among
+        // them), but no kr on $: its currency is €, held on the #+= page as Polish's is.
+        for letter in KeyboardLanguage.finnish.letterRows.joined().map(String.init) {
+            XCTAssertEqual(AccentCatalog.options(for: letter, uppercase: false, language: .finnish),
+                           AccentCatalog.options(for: letter, uppercase: false, language: .swedish), letter)
+            XCTAssertEqual(AccentCatalog.arrangement(for: letter, uppercase: false, language: .finnish),
+                           AccentCatalog.arrangement(for: letter, uppercase: false, language: .swedish), letter)
+        }
+        XCTAssertEqual(AccentCatalog.options(for: "s", uppercase: false, language: .finnish)?.contains("š"), true)
+        XCTAssertEqual(AccentCatalog.options(for: "z", uppercase: false, language: .finnish)?.contains("ž"), true)
+        XCTAssertEqual(AccentCatalog.options(for: "€", uppercase: false, language: .finnish), ["€", "$", "£", "¥", "₩", "₽"])
+        XCTAssertEqual(AccentCatalog.options(for: "$", uppercase: false, language: .finnish), AccentCatalog.options(for: "$", uppercase: false))
+        XCTAssertEqual(AccentCatalog.arrangement(for: "$", uppercase: false, language: .finnish),
+                       AccentCatalog.arrangement(for: "$", uppercase: false, language: .english))
         XCTAssertTrue(AccentCatalog.options(for: "s", uppercase: false, language: .german)!.contains("ß"))
         XCTAssertFalse(AccentCatalog.options(for: "u", uppercase: false, language: .german)!.contains("ü"))
         XCTAssertNil(AccentCatalog.options(for: "ü", uppercase: false, language: .german))
@@ -2521,6 +2538,7 @@ final class KeyboardLayoutTests: XCTestCase {
         let keys: [KeyboardLanguage: [String]] = [
             .norwegian: ["å", "ø", "æ", "a", "o"],
             .swedish: ["å", "ö", "ä", "a", "o", "n"],
+            .finnish: ["å", "ö", "ä", "a", "o", "s", "z"],
             .spanish: ["ñ", "a", "o", "n"],
             .german: ["ü", "ö", "ä", "s", "a", "u"],
             .russian: ["й", "е", "х", "ж", "э", "ь", "ю", "я"],
@@ -2616,6 +2634,16 @@ final class KeyboardLayoutTests: XCTestCase {
         XCTAssertEqual(KeyboardLanguage.swedish.inputModeLanguage, "sv-SE")
         XCTAssertEqual(KeyboardLanguage.swedish.spellCheckLanguage(available: ["nb_NO", "da_DK", "sv_SE"]), "sv_SE")
         XCTAssertNil(KeyboardLanguage.swedish.spellCheckLanguage(available: ["nb_NO", "da_DK", "fi_FI", "en_US"]), "never Norwegian's or Danish's")
+        XCTAssertEqual(automatic("fi-FI"), .finnish)
+        XCTAssertEqual(automatic("fi_FI", modes: ["en-US"]), .finnish)
+        XCTAssertEqual(automatic(nil, modes: ["emoji", "fi_FI", "en-US"]), .finnish)
+        XCTAssertEqual(automatic(nil, preferred: ["fi-FI", "en-US"]), .finnish)
+        XCTAssertEqual(KeyboardLanguage.finnish.dictationLanguage(supported: ["en-US", "sv-SE", "fi-FI"], preferred: ["fi-FI"]), "fi-FI")
+        XCTAssertEqual(KeyboardLanguage.finnish.dictationLanguage(supported: [], preferred: []), "fi-FI")
+        XCTAssertEqual(KeyboardLanguage.finnish.displayName, "Suomi")
+        XCTAssertEqual(KeyboardLanguage.finnish.inputModeLanguage, "fi-FI")
+        XCTAssertEqual(KeyboardLanguage.finnish.spellCheckLanguage(available: ["sv_SE", "fi_FI", "en_US"]), "fi_FI")
+        XCTAssertNil(KeyboardLanguage.finnish.spellCheckLanguage(available: ["sv_SE", "et_EE", "en_US"]), "never Swedish's")
         XCTAssertEqual(KeyboardLanguage.czech.dictationLanguage(supported: ["en-US", "cs-CZ"], preferred: ["cs-CZ"]), "cs-CZ")
         XCTAssertEqual(KeyboardLanguage.czech.dictationLanguage(supported: [], preferred: []), "cs-CZ")
         // Slovak: Apple's DictationTranscriber lists sk-SK (iOS 26.5 and 27.2 simulators); the

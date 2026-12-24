@@ -15,7 +15,8 @@ import Foundation
 /// its own for č ć đ š ž: they are held on c, d, s and z, as on Apple's. Polish types on the
 /// English letters (the standard Polish layout is QWERTY) with ą ć ę ł ń ó ś ź ż on held keys.
 /// Swedish is Apple's "QWERTY-Swedish-Finnish", Norwegian's rows with ö ä for ø æ (å ending row
-/// 1, ö ä row 2), and Apple's Swedish long-press options.
+/// 1, ö ä row 2), and Apple's Swedish long-press options. Finnish is the same Apple layout, with the
+/// iPhone's fi dictionary.
 /// Romanian is QWERTY too, its own ă â î ș ț held on a, i, s and t (the comma-below ș and ț, not
 /// the cedilla ş ţ), as on Apple's iPhone keyboard; Apple's Romanian layout with keys of its own
 /// for them is the iPad's. Greek matches the standard Greek layout and the system keyboard's
@@ -37,6 +38,7 @@ nonisolated enum KeyboardLanguage: String, CaseIterable, Sendable {
     case english = "en"
     case norwegian = "nb"
     case swedish = "sv"
+    case finnish = "fi"
     case spanish = "es"
     case german = "de"
     case italian = "it"
@@ -62,6 +64,7 @@ nonisolated enum KeyboardLanguage: String, CaseIterable, Sendable {
         case .english: "English"
         case .norwegian: "Norsk"
         case .swedish: "Svenska"
+        case .finnish: "Suomi"
         case .spanish: "Español"
         case .german: "Deutsch"
         case .italian: "Italiano"
@@ -115,6 +118,7 @@ nonisolated enum KeyboardLanguage: String, CaseIterable, Sendable {
         case .english: "en-US"
         case .norwegian: "nb-NO"
         case .swedish: "sv-SE"
+        case .finnish: "fi-FI"
         case .spanish: "es-ES"
         case .german: "de-DE"
         case .italian: "it-IT"
@@ -259,7 +263,7 @@ nonisolated enum KeyboardLanguage: String, CaseIterable, Sendable {
         // QWERTZ it always typed on as the default.
         case .serbianLatin: [.qwertz, .qwerty, .azerty]
         // Apple's one Swedish layout, "QWERTY-Swedish-Finnish" (InputMode_sv, iOS 27.2 runtime).
-        case .norwegian, .swedish, .russian, .ukrainian, .greek, .korean: [.own]
+        case .norwegian, .swedish, .finnish, .russian, .ukrainian, .greek, .korean: [.own]
         }
     }
 
@@ -284,7 +288,7 @@ nonisolated enum KeyboardLanguage: String, CaseIterable, Sendable {
         case .own:
             switch self {
             case .german, .czech, .slovak, .hungarian: "QWERTZ – \(displayName)"
-            case .spanish, .norwegian, .swedish: "QWERTY – \(displayName)"
+            case .spanish, .norwegian, .swedish, .finnish: "QWERTY – \(displayName)"
             default: displayName
             }
         }
@@ -306,7 +310,7 @@ nonisolated enum KeyboardLanguage: String, CaseIterable, Sendable {
         case .norwegian: ["qwertyuiopå", "asdfghjkløæ", "zxcvbnm"]
         // Apple's "QWERTY-Swedish-Finnish" (iOS 26.5 and 27.2 simulators): Norwegian's rows with ö
         // and ä where ø and æ are.
-        case .swedish: ["qwertyuiopå", "asdfghjklöä", "zxcvbnm"]
+        case .swedish, .finnish: ["qwertyuiopå", "asdfghjklöä", "zxcvbnm"]
         case .spanish: ["qwertyuiop", "asdfghjklñ", "zxcvbnm"]
         case .german: ["qwertzuiopü", "asdfghjklöä", "yxcvbnm"]
         case .russian: ["йцукенгшщзх", "фывапролджэ", "ячсмитьбю"]
@@ -386,10 +390,11 @@ nonisolated enum KeyboardLanguage: String, CaseIterable, Sendable {
                 "c": ["c", "č", "ç", "ĉ"],
                 "n": ["n", "ñ", "ň", "ṋ", "ṉ", "ŋ"],
             ]
-        case .swedish:
+        case .swedish, .finnish:
             // Apple's Swedish options (iOS 27.2 simulator), read away from the base where it ends
             // the callout, left to right where it sits inside it (`AccentCatalog`'s swedishOrder
             // is the callout itself). Ö holds Ø and Ä holds Æ; å, ö and ä have keys of their own.
+            // Finnish types on the same Apple layout and takes the same options.
             [
                 "e": ["e", "ê", "ë", "é", "è", "ē", "ẽ", "ė", "ę", "ǝ", "ẹ"],
                 "t": ["t", "ŧ", "ț", "ṱ", "ṯ", "þ"],
@@ -729,6 +734,12 @@ nonisolated enum KeyboardLanguage: String, CaseIterable, Sendable {
             [
                 "€": ["€", "$", "£", "¥", "₩", "₽"],
             ]
+        case .finnish:
+            // Finland's currency is €, held as Polish's is; Hex's 123 page keeps $ with English's
+            // options (no kr), so the #+= page's € holds them.
+            [
+                "€": ["€", "$", "£", "¥", "₩", "₽"],
+            ]
         case .dutch:
             // Its currency key is € (Keyboard-nl.plist: € first, then $ £ ¥), held as Polish's
             // is; Hex's 123 page keeps $, so the #+= page's € holds them.
@@ -765,6 +776,7 @@ nonisolated enum KeyboardLanguage: String, CaseIterable, Sendable {
         case .english: ["en_US", "en"]
         case .norwegian: ["nb", "nb_NO", "no", "no_NO"]
         case .swedish: ["sv", "sv_SE"]
+        case .finnish: ["fi", "fi_FI"]
         case .spanish: ["es", "es_ES", "es_MX"]
         case .german: ["de", "de_DE"]
         case .italian: ["it", "it_IT"]
@@ -827,7 +839,7 @@ nonisolated enum KeyboardLanguage: String, CaseIterable, Sendable {
              "ti", "se", "ne", "no", "io", "tu", "su", "al"]
         case .hungarian:
             ["az", "és", "is", "de", "ha", "ez", "el", "ki", "be", "rá", "én", "te", "mi", "ne", "se"]
-        case .norwegian, .swedish, .german, .french, .frenchCanadian, .frenchSwiss, .portuguese, .polish,
+        case .norwegian, .swedish, .finnish, .german, .french, .frenchCanadian, .frenchSwiss, .portuguese, .polish,
              .czech, .slovak, .dutch, .romanian, .russian, .ukrainian, .greek, .serbianLatin, .korean:
             []
         }
@@ -856,7 +868,7 @@ nonisolated enum KeyboardLanguage: String, CaseIterable, Sendable {
                 "lunedi": "lunedì", "martedi": "martedì", "mercoledi": "mercoledì",
                 "giovedi": "giovedì", "venerdi": "venerdì",
             ]
-        case .english, .norwegian, .swedish, .spanish, .german, .french, .frenchCanadian, .frenchSwiss,
+        case .english, .norwegian, .swedish, .finnish, .spanish, .german, .french, .frenchCanadian, .frenchSwiss,
              .portuguese, .polish, .czech, .slovak, .hungarian, .dutch, .romanian, .russian, .ukrainian,
              .greek, .serbianLatin, .korean:
             [:]
@@ -869,7 +881,7 @@ nonisolated enum KeyboardLanguage: String, CaseIterable, Sendable {
     var accentSuggestions: [String: String] {
         switch self {
         case .italian: ["e": "è", "ce": "c'è"]
-        case .english, .norwegian, .swedish, .spanish, .german, .french, .frenchCanadian, .frenchSwiss,
+        case .english, .norwegian, .swedish, .finnish, .spanish, .german, .french, .frenchCanadian, .frenchSwiss,
              .portuguese, .polish, .czech, .slovak, .hungarian, .dutch, .romanian, .russian, .ukrainian,
              .greek, .serbianLatin, .korean:
             [:]
@@ -921,6 +933,7 @@ nonisolated enum KeyboardLanguage: String, CaseIterable, Sendable {
         switch code {
         case "nb", "no", "nn": return .norwegian
         case "sv": return .swedish
+        case "fi": return .finnish
         case "en": return .english
         case "es": return .spanish
         case "de": return .german

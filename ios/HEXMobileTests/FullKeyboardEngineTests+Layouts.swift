@@ -153,6 +153,22 @@ extension FullKeyboardEngineTests {
         XCTAssertNil(engine.layout.key(.character("ö")))
     }
 
+    /// Suomi types on the keys Apple shares between Swedish and Finnish, with the iPhone's fi
+    /// dictionary behind autocorrect.
+    func testTypesOnTheFinnishLayout() {
+        engine.language = .finnish
+        XCTAssertEqual(engine.autocorrect.language, .finnish)
+        XCTAssertNil(engine.layout.key(.character("ø")))
+        tap(.shift)
+        for letter in ["ä", "i", "t", "i", "ö", "å"] { tap(.character(letter)) }
+        XCTAssertEqual(target.text, "Äitiöå")
+        let s = engine.layout.key(.character("s"))!
+        engine.touchBegan(id: 7, at: CGPoint(x: s.frame.midX, y: s.frame.midY))
+        XCTAssertTrue(engine.openAccentMenuIfEligible(forTouch: 7))
+        XCTAssertEqual(engine.activeAccentMenu?.options.contains("š"), true)
+        engine.touchCancelled(id: 7)
+    }
+
     func testTypesOnTheNorwegianLayout() {
         engine.language = .norwegian
         XCTAssertNotNil(engine.layout.key(.character("å")))
