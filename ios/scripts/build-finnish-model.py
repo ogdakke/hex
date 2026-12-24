@@ -286,8 +286,12 @@ def inflected(word, part):
         yield word + a, "3"
         if word[-1] == "i":
             yield word[:-1] + "ej" + a, "3"
+            yield word + "en", "3"
             yield word + "in", "4"
             yield word + "i", "4"
+        elif word[-1] == "ä":
+            yield word[:-1] + "iä", "3"
+            yield word[:-1] + "ien", "3"
         return
     # "fiksaa" -> "fiksa", "mergee" -> "merge"
     stem, weak = word[:-1], part[:-2]

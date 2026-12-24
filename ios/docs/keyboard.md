@@ -372,8 +372,8 @@ their capital: of the names typed all lowercase, 10.65% come out capitalised (0%
 phone's dictionary on the simulator, which has no Polish word data, and 0% without the list).
 With English as the second language, Polish makes 85.0% fewer errors (86.4% alone: English
 takes "cos", "troche", "beda" as its words) and English is unchanged.
-Finnish reads `fi.hextm` (250,000 words, 257,716 pairs, 6.20 MB), `fi.validb` (1,574,685 words,
-4,469,569 bytes) and `fi.capitals` (19,301 words), all built by `scripts/build-finnish-model.py`
+Finnish reads `fi.hextm` (250,000 words, 257,802 pairs, 6.20 MB), `fi.validb` (1,574,702 words,
+4,468,585 bytes) and `fi.capitals` (19,301 words), all built by `scripts/build-finnish-model.py`
 from ParaCrawl 9's web pages and ParlaMint's parliament (Settings › Acknowledgements). iOS's own
 Finnish dictionary fixed nothing on an iPhone ("hyvaa" stayed) and takes any letters for a word on
 the simulator, and the free Finnish dictionaries are GPL. Finnish inflects too much for any list to
