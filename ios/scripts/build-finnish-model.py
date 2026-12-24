@@ -6,7 +6,8 @@ Google Books has no Finnish, and the free Finnish dictionaries are GPL, so the w
 corpora that are open to ship (INPUTS): the Finnish side of ParaCrawl 9's English-Finnish web pages,
 which has everyday words, and ParlaMint 5.0's Finnish parliament, which is spelled carefully.
 WEB_SHARE of the model's weight is the web's. fi-extra-words.tsv beside this script adds spoken
-and chat words neither writes much ("mä", "oon", "niinku").
+and chat words neither writes much ("mä", "oon", "niinku"), and spoken_forms the everyday endings
+("sanaks", "tullu", "punanen"); noun_forms fills in cases of regular nouns the corpora lack.
 
 No list says what a Finnish word is, so the counts do:
 - a web sentence counts once however many pages repeat it, and only when it reads as Finnish
@@ -43,7 +44,8 @@ INPUTS = {
 }
 PARTS = 4                  # the web's sentences, split by hash so a repeat meets its twin
 WEB_SHARE = 0.95
-MODEL_WORDS = 160_000
+MODEL_WORDS = 250_000      # the most Android's reader takes
+MAX_BYTES = 6_200_000
 MIN_USES = 3
 MIN_PAIR = 6
 ENGLISH_RATIO = 3
@@ -62,6 +64,15 @@ ADVERTS = re.compile(r"\b(porno|pillu|kyrpä|seksi|erotii|escort|webcam|kasino|c
 ADVERTS_COST = 20
 # How nearly every speech in parliament opens.
 ADDRESS = re.compile(r"\b(kunnioitettu |arvoisa |herra |rouva )+(puhemies|puhenainen)\b[,!.]?", re.I)
+# Spoken endings: the written one, what is said, and its share of the written word's weight, a guess at
+# chat's: "sanaksi" -> "sanaks", "tulisi" -> "tulis", "tullut" -> "tullu", "siistiä" -> "siistii",
+# "nopea" -> "nopee", "taloa" -> "taloo", "kaupassa" -> "kaupas", "mökillä" -> "mökil".
+SPOKEN = [(re.compile(ending), spoken, share) for ending, spoken, share in (
+    ("ksi$", "ks", 0.3), ("isi$", "is", 0.3), ("([lnrs][uy])t$", r"\1", 0.3),
+    ("([^aeiouyäö]i)[aä]$", r"\1i", 0.2), ("([^aeiouyäö]e)[aä]$", r"\1e", 0.3),
+    ("([^aeiouyäö])([oö])[aä]$", r"\1\2\2", 0.1),
+    ("([aeiouyäö])ss[aä]$", r"\1s", 0.03), ("([aeiouyäö])ll[aä]$", r"\1l", 0.03),
+    ("([aeiouyäö]l)t[aä]$", r"\1t", 0.03), ("([aeiouyäö]s)t[aä]$", r"\1t", 0.03))]
 STARTS_SENTENCE = set(".!?:\"”»«“–-•|")
 # fi.capitals, by build-capitals.py's rules.
 ALWAYS, HELD, SOMETIMES, NAME_SHARE, MIN_CASED, NAME_PER_MILLION = 98, 94, 50, 90, 40, 1
@@ -180,6 +191,50 @@ def slips(word):
             yield word[:i - 1] + c + word[i - 1] + word[i + 1:]
 
 
+def spoken_forms(words, names):
+    """Everyday spoken spellings of `words` (word -> weight), which carefully written text hardly has,
+    as word -> weight: SPOKEN's changes, each at its share of the written word's weight."""
+    forms = {}
+    def add(form, weight):
+        if len(form) > 2:
+            forms[form] = max(forms.get(form, 0), weight)
+    def endings(w, c):
+        for ending, spoken, share in SPOKEN:
+            if len(w) >= 5 and (m := ending.search(w)):
+                add(w[:m.start()] + m.expand(spoken), c * share)
+        # "onko" -> "onks", "tuletko" -> "tuletsä"
+        if w[-2:] in ("ko", "kö") and len(w) > 3 and w[:-2] in words and w != "koko":
+            if w[-3] == "t":
+                add(w[:-2] + "sä", c * 0.1)
+            else:
+                add(w[:-1] + "s", c * 0.3)
+    for w, c in words.items():
+        if w in names or len(w) < 4:
+            continue
+        endings(w, c)
+        # "punainen" -> "punanen", "punaisen" -> "punasen"; "yhden" -> "yhen"
+        m = re.fullmatch("(.+[aouäö])i(nen|s(?:en|et|t[aä]|i[aä]|een|ess[aä]|est[aä]|ell[aä]|elle|eksi|esti))", w)
+        if m and m[1] + "inen" in words:
+            add(m[1] + m[2], c * 0.3)
+            endings(m[1] + m[2], c * 0.3)
+        if "hd" in w[1:]:
+            add(w[0] + w[1:].replace("hd", "h"), c * 0.1)
+    return forms
+
+
+def noun_forms(words, names):
+    """Inflections of nouns in o, u, y and ö, whose stem never changes, once the corpora show the
+    noun with its genitive and a case ("sipaisu", "sipaisun", "sipaisulla")."""
+    for w in list(words):
+        if len(w) < 4 or w[-1] not in "ouyö" or w in names or w + "n" not in words:
+            continue
+        a = "a" if re.search("[aou]", w) else "ä"
+        cases = ["ss" + a, "st" + a, "ll" + a, "lt" + a, "lle", "ksi"]
+        if any(w + case in words for case in cases):
+            yield from (w + e for e in cases + [a, "t", "n" + a, w[-1] + "n", "ni", "si", "mme", "nne", "kin",
+                                                "j" + a, "jen", "iss" + a, "ist" + a, "ill" + a, "ilt" + a, "ille", "ihin"])
+
+
 def main(work, folder):
     os.makedirs(work, exist_ok=True)
     web_path, speech_path = source("en-fi.txt.gz", work), source("ParlaMint-FI.tgz", work)
@@ -198,20 +253,28 @@ def main(work, folder):
     def weighted(a, b):
         return {k: a.get(k, 0) * scale["web"] + b.get(k, 0) * scale["speech"] for k in set(a) | set(b)}
 
-    extra = {}
+    extra, as_counted = {}, set()
     for line in (HERE / "fi-extra-words.tsv").read_text(encoding="utf-8").splitlines():
         if line and not line.startswith("#"):
             word, tier = line.split("\t")
             assert WORD.fullmatch(word), word
-            extra[word] = TOTAL * math.exp(-BUILD["TIER_COST"][tier])
+            if tier == "=":
+                as_counted.add(word)
+            else:
+                extra[word] = TOTAL * math.exp(-BUILD["TIER_COST"][tier])
     uses = {w: web[w] + speech[w] for w in set(web) | set(speech)}
-    words = weighted(web, speech)
+    words = counted = weighted(web, speech)
     words = {w: c for w, c in words.items() if uses[w] >= MIN_USES and (len(w) > 1 or w in extra)
              and (speech[w] >= 5 or english[w] / english_total <= ENGLISH_RATIO * web[w] / web_total)}
     kept = BUILD["without_plain_twins"](words, speech)
     slipped = {w for w, c in kept.items() if speech[w] < 2 and any(kept.get(s, 0) >= SLIP_RATIO * c for s in slips(w))}
     words = {w: c for w, c in kept.items() if w not in slipped}
-    for w, c in extra.items():
+    words.update((w, counted[w]) for w in sorted(as_counted) if w in counted)
+    names = {w for w in words if cap[w] + speech_cap[w] > low[w] + speech_low[w]}
+    for w in noun_forms(words, names):
+        words.setdefault(w, scale["web"])
+    # Loudest last: a hand-written word's tier, a spoken form's share, or its own count.
+    for w, c in [*spoken_forms(words, names).items(), *extra.items()]:
         words[w] = max(words.get(w, 0), c)
     ranked = sorted(words, key=lambda w: (-words[w], w))
     vocab = {w: words[w] for w in ranked[:MODEL_WORDS]}
@@ -222,7 +285,7 @@ def main(work, folder):
         a, b = k.split(" ")
         if a in vocab and b in vocab and web_pairs.get(k, 0) + speech_pairs.get(k, 0) >= MIN_PAIR:
             pairs[k.encode("utf-8")] = web_pairs.get(k, 0) * scale["web"] + speech_pairs.get(k, 0) * scale["speech"]
-    BUILD["write_model"]("fi", vocab, TOTAL, pairs, os.path.join(folder, "fi.hextm"), 0)
+    BUILD["write_model"]("fi", vocab, TOTAL, pairs, os.path.join(folder, "fi.hextm"), 0, MAX_BYTES)
 
     valid = sorted(w.encode("utf-8") for w in ranked[MODEL_WORDS:])
     data = PACK["pack"](valid)

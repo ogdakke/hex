@@ -446,7 +446,7 @@ def main(lang, work, out_path):
         print(f"{os.path.splitext(out_path)[0]}.spellings: {len(spellings)} spellings")
 
 
-def write_model(lang, vocab, total, pairs, out_path, min_pair=MIN_PAIR):
+def write_model(lang, vocab, total, pairs, out_path, min_pair=MIN_PAIR, max_bytes=MAX_BYTES):
     scalars = sorted({c for w in vocab for c in w})
     code = {c: i + 1 for i, c in enumerate(scalars)}
     def base(c):
@@ -457,7 +457,7 @@ def write_model(lang, vocab, total, pairs, out_path, min_pair=MIN_PAIR):
     index = {w: i for i, w in enumerate(words)}
     blob = b"".join(enc[w] for w in words)
     fixed = 28 + 8 * len(scalars) + 4 * (len(words) + 1) + len(words) + 3 + 4 * (len(words) + 1) + len(blob)
-    budget = (MAX_BYTES - fixed) // 5
+    budget = max(0, (max_bytes - fixed) // 5)
 
     # Keep the pairs that tell the most over the single-word model (backoff 0.4):
     # count x log(P(b | a) / (0.4 P(b))), positive only, best first, as many as fit.

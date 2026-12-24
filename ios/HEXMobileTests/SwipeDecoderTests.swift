@@ -57,7 +57,8 @@ final class SwipeDecoderTests: XCTestCase {
     /// Polish and Finnish on their own layouts too: an accented letter is read on its base letter's
     /// key, and French's AZERTY and German's QWERTZ are the keys as drawn.
     func testFrenchGermanPolishAndFinnishSwipesReadTheirWords() throws {
-        for (language, word) in [(KeyboardLanguage.french, "bonjour"), (.german, "hallo"), (.polish, "dzień"), (.finnish, "päivää")] {
+        for (language, word) in [(KeyboardLanguage.french, "bonjour"), (.german, "hallo"), (.polish, "dzień"), (.finnish, "päivää"),
+                                 (.finnish, "sipaisu"), (.finnish, "sanaks")] {
             let (decoder, keys) = try decoder(language)
             XCTAssertTrue(read(word, decoder, keys).prefix(2).contains(word), "\(language): \(word)")
         }

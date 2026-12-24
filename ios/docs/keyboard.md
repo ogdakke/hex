@@ -372,17 +372,24 @@ their capital: of the names typed all lowercase, 10.65% come out capitalised (0%
 phone's dictionary on the simulator, which has no Polish word data, and 0% without the list).
 With English as the second language, Polish makes 85.0% fewer errors (86.4% alone: English
 takes "cos", "troche", "beda" as its words) and English is unchanged.
-Finnish reads `fi.hextm` (160,000 words, 99,837 pairs, 3.60 MB), `fi.validb` (1,124,921 words,
-3,726,386 bytes) and `fi.capitals` (18,740 words), all built by `scripts/build-finnish-model.py`
-from ParaCrawl 9's web pages and ParlaMint's parliament (Settings › Acknowledgements), with spoken
-words neither has much of ("mä", "oon") from `scripts/fi-extra-words.tsv`. iOS's own Finnish
-dictionary fixed nothing on an iPhone ("hyvaa" stayed) and takes any letters for a word on the
-simulator, and the free Finnish dictionaries are GPL. Finnish inflects too much for any list to
-hold every form, hence the long one: an inflection in neither ("talossanikin") is left alone when no
-likely word is near. On the held-out Finnish replay (`scripts/typing-gate.py run … fi`): 79.83% fewer
-word errors than the raw taps, 0.29% of correctly typed words changed, 5/5 critical cases; about 29% of
-names typed all lowercase come out capitalised. With every ä, ö and å typed as a or o, 90.92% of the
-words that had one get it back (measured through Android's engine on a computer, not on iOS); one that is a word without its dots too stays ("älä" typed "ala"). ParaCrawl's
+Finnish reads `fi.hextm` (250,000 words, 255,884 pairs, 6.20 MB), `fi.validb` (1,482,187 words,
+4,335,921 bytes) and `fi.capitals` (19,529 words), all built by `scripts/build-finnish-model.py`
+from ParaCrawl 9's web pages and ParlaMint's parliament (Settings › Acknowledgements). iOS's own
+Finnish dictionary fixed nothing on an iPhone ("hyvaa" stayed) and takes any letters for a word on
+the simulator, and the free Finnish dictionaries are GPL. Finnish inflects too much for any list to
+hold every form, hence a model larger than the others' 3.6 MB: a swipe reads only the model's words,
+and an inflection in neither file ("talossanikin") is left alone when tapped unless a likely word is
+near. Neither corpus writes spoken Finnish, so `scripts/fi-extra-words.tsv` lists words ("mä",
+"oon") and the build derives spoken endings from written words ("sanaksi" -> "sanaks", "tullut" ->
+"tullu", "punainen" -> "punanen", "nopea" -> "nopee"); how common each is in chat is a guess.
+The held-out replay (`scripts/typing-gate.py run … fi`) last ran on iOS with the first, 160,000-word
+model: 79.83% fewer word errors than the raw taps, 0.29% of correctly typed words changed, 5/5
+critical cases, about 29% of names typed all lowercase capitalised. Through Android's engine on a
+computer that model made 80.98% and 0.27%, and this one makes 82.46% and 0.25%. With every ä, ö and
+å typed as a or o, 91.64% of the words that had one get it back there; one that is a word without its
+dots too stays ("älä" typed "ala"). Synthetic swipes of 1,000 other sentences, through Android's
+reader: the first reading is right for 84.6% of all words and one of the first four for 91.7% (83.1%
+and 90.1% with the first model), counting words the model lacks as wrong. ParaCrawl's
 pornography and gambling adverts keep their words but give no next words.
 
 ## German spatial autocorrect (Settings › Labs › German spatial autocorrect)

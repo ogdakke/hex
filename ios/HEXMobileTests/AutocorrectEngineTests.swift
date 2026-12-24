@@ -1965,7 +1965,8 @@ final class AutocorrectEngineTests: XCTestCase {
         try useDecoder(.finnish)
         for word in ["hyvaa", "paivaa", "tyopoyta", "kiitoss"] { typeTaps(word) }
         XCTAssertEqual(target.text, "hyvää päivää työpöytä kiitos ")
-        for word in ["talossanikin", "juoksentelisinkohan", "mä", "oon", "en", "tiiä"] {
+        for word in ["talossanikin", "juoksentelisinkohan", "mä", "oon", "en", "tiiä", "sanaks", "tullu", "punanen",
+                     "sipaisu", "sipaisuja", "naista", "piano"] {
             XCTAssertNil(engine.autocorrect.replacementOnSpace(beforeInput: word, field: .text, autocorrectionType: .default), word)
         }
     }
