@@ -65,7 +65,7 @@ nonisolated struct SwipeDecoder: Sendable {
         var repeatBonus = 6.5
 
         // Loop and dwell repeat thresholds (SwipeDecoder+Gesture.swift).
-        var loopMaxExtent = 0.85
+        var loopMaxExtent = 1.3
         var endHoldRadius = 0.12
         var minHoldSeconds = 0.105
         var minHoldDtMultiple = 2.5

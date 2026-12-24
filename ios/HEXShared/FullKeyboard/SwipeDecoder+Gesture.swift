@@ -108,14 +108,15 @@ nonisolated extension SwipeDecoder {
     /// Collapses verified single-key micro-loops out of `raw` so they neither stretch length nor
     /// warp resampled geometry. Evaluated on spatially thinned points (0.08-pitch spacing) with
     /// signed consistent winding (>= 5.2 rad, i.e. ~298°), unconditional enclosed area (>= 0.05
-    /// sq pitches), isoperimetric compactness (>= 0.50), and tight closure (<= 0.25 pitches) so
+    /// sq pitches), isoperimetric compactness (>= 0.50, or 0.78 for a loop wider than 0.85 pitches),
+    /// and tight closure (<= 0.25 pitches, or 0.35 for a wide one) so
     /// 180° hairpins, slow glides, and 120/240 Hz digitizer jitter never delete corners or emit
     /// false double-letter bonuses. Setting `maxExtentLimit <= 0` disables loop extraction.
     static func extractLoops(
         _ raw: [Vec],
         arrivals: [Double],
         departures: [Double],
-        maxExtentLimit: Double = 0.85
+        maxExtentLimit: Double = 1.3
     ) -> (clean: [Vec], arrivals: [Double], departures: [Double], loops: [RepeatSite], loopIndices: [Int]) {
         guard maxExtentLimit > 0, raw.count >= 5 else { return (raw, arrivals, departures, [], []) }
         let hasTimes = arrivals.count == raw.count
@@ -127,6 +128,12 @@ nonisolated extension SwipeDecoder {
         let minEnclosedArea = 0.05
         let minCompactness = 0.50
         let maxCloseRadius = 0.25
+        // A loop wider than a key can also be three neighbouring keys and back ("sews"), so it
+        // must be rounder than a triangle; drawn that big, its ends meet less exactly.
+        let smallExtent = 0.85
+        let smallMaxArc = 3.2, wideMaxArc = 4.4
+        let wideCompactness = 0.78
+        let wideCloseRadius = 0.35
         let maxCloseRatio = 0.55
 
         var thin: [Int] = [0]
@@ -163,7 +170,7 @@ nonisolated extension SwipeDecoder {
                 let prev = raw[thin[b - 1]]
                 let curr = raw[thin[b]]
                 arc += distance(prev, curr)
-                if arc > 3.2 { break }
+                if arc > wideMaxArc { break }
                 shoelace += (prev.x - p0.x) * (curr.y - p0.y) - (curr.x - p0.x) * (prev.y - p0.y)
                 minX = min(minX, curr.x); maxX = max(maxX, curr.x)
                 minY = min(minY, curr.y); maxY = max(maxY, curr.y)
@@ -184,6 +191,8 @@ nonisolated extension SwipeDecoder {
                 let closeDist = distance(p0, curr)
                 let enclosedArea = 0.5 * abs(shoelace)
                 let perimeter = arc + closeDist
+                let isWide = maxExtent > smallExtent
+                guard isWide || arc <= smallMaxArc else { continue }
                 let compactness = perimeter > 1e-4 ? (4.0 * .pi * enclosedArea) / (perimeter * perimeter) : 0
                 if minExtent >= minBreadth,
                    arc >= minArc,
@@ -191,8 +200,8 @@ nonisolated extension SwipeDecoder {
                    unsignedTurn > 1e-6,
                    absTurn >= minMonotonicity * unsignedTurn,
                    enclosedArea >= minEnclosedArea,
-                   compactness >= minCompactness,
-                   closeDist <= min(maxCloseRadius, maxCloseRatio * maxExtent) {
+                   compactness >= (isWide ? wideCompactness : minCompactness),
+                   closeDist <= min(isWide ? wideCloseRadius : maxCloseRadius, maxCloseRatio * maxExtent) {
                     if bestB < 0 || closeDist < bestClose || absTurn >= bestTurn + 0.8 {
                         bestB = b
                         bestTurn = absTurn

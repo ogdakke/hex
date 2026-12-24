@@ -745,7 +745,8 @@ frequency after the word before. A straight stroke runs over the letters between
 ends, so the path alone can't tell "tired" from "tied" or "wire" from "write" (X
 tester: guesses didn't account for the letters under the swipe); a pause on r can, and a
 verified closed single-key loop (measured over spatially thinned 0.08-pitch points with
-consistent signed winding, enclosed area, compactness, and tight closure, off when
+consistent signed winding, enclosed area, compactness, and tight closure; up to 1.3 pitches wide,
+rounder than three neighbouring keys and back when wider than 0.85; off when
 `loopMaxExtent <= 0`) or stationary non-drifting end/corner hold (within 0.12 pitch,
 at least 105 ms motionless or 180 ms hovering, excluding touch-down hesitation, lift-off
 deceleration, and smooth hairpin reversals above 135°) awards at most one bonus per

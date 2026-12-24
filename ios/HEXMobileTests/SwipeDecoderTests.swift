@@ -201,15 +201,28 @@ final class SwipeDecoderTests: XCTestCase {
             let held = fi.decode(plain + [last], times: times + [times[times.count - 1] + 0.3], keys: keys)
             XCTAssertEqual(held.first?.text, doubled, "hold: \(held.prefix(3).map(\.text))")
 
-            var looped = plain, loopTimes = times
-            let radius = keys.pitch.width * 0.28
-            for s in 1...14 {
-                let theta = 2 * .pi * CGFloat(s) / 14
-                looped.append(CGPoint(x: last.x + radius * (cos(theta) - 1), y: last.y + radius * sin(theta)))
-                loopTimes.append(loopTimes[loopTimes.count - 1] + 0.012)
+            // As small as a key's letter and wider than the key.
+            for size in [CGFloat(0.28), 0.5] {
+                var looped = plain, loopTimes = times
+                let radius = keys.pitch.width * size
+                let steps = Int((2 * .pi * radius / 4.2).rounded(.up))
+                for s in 1...max(14, steps) {
+                    let theta = 2 * .pi * CGFloat(s) / CGFloat(max(14, steps))
+                    looped.append(CGPoint(x: last.x + radius * (cos(theta) - 1), y: last.y + radius * sin(theta)))
+                    loopTimes.append(loopTimes[loopTimes.count - 1] + 0.0084)
+                }
+                let circled = fi.decode(looped, times: loopTimes, keys: keys)
+                XCTAssertEqual(circled.first?.text, doubled, "loop \(size): \(circled.prefix(3).map(\.text))")
             }
-            let circled = fi.decode(looped, times: loopTimes, keys: keys)
-            XCTAssertEqual(circled.first?.text, doubled, "loop: \(circled.prefix(3).map(\.text))")
+        }
+
+        // Neighbouring keys and back is a wide closed path too, but no loop.
+        let english = try decoder(.english).1
+        let pitch = SwipeDecoder.Vec(x: Double(english.pitch.width), y: Double(english.pitch.height))
+        for word in ["sews", "wesw", "dred", "lokl", "deed"] {
+            let (points, times) = SwipePath.timed(word, keys: english, pausingOn: [])
+            let gesture = try XCTUnwrap(SwipeDecoder.Gesture(points, times: times, pitch: pitch, parameters: .init()))
+            XCTAssertTrue(gesture.repeats.isEmpty, "\(word): \(gesture.repeats)")
         }
 
         // Two visits, each doubled by its own hold; a site only counts for the visit it was on.
