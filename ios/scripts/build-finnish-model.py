@@ -7,7 +7,8 @@ corpora that are open to ship (INPUTS): the Finnish side of ParaCrawl 9's Englis
 which has everyday words, and ParlaMint 5.0's Finnish parliament, which is spelled carefully.
 WEB_SHARE of the model's weight is the web's. fi-extra-words.tsv beside this script adds spoken
 and chat words neither writes much ("mä", "oon", "niinku"), and spoken_forms the everyday endings
-("sanaks", "tullu", "punanen"); noun_forms fills in cases of regular nouns the corpora lack.
+("sanaks", "tullu", "punanen"), as often as dialect interviews (Samples of Spoken Finnish) have
+them; noun_forms fills in cases of regular nouns the corpora lack.
 
 No list says what a Finnish word is, so the counts do:
 - a web sentence counts once however many pages repeat it, and only when it reads as Finnish
@@ -25,7 +26,8 @@ are counted after a sentence's first word.
 
 Downloads 2.7 GB into <workdir>; counts are cached there. Deterministic for the same inputs.
 """
-import collections, gzip, hashlib, math, multiprocessing, os, pickle, re, runpy, sys, tarfile, unicodedata
+import collections, gzip, hashlib, math, multiprocessing, os, pickle, re, runpy, sys, tarfile
+import unicodedata, zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -41,6 +43,11 @@ INPUTS = {
         "https://www.clarin.si/repository/xmlui/bitstream/handle/11356/2004/ParlaMint-FI.tgz",
         "ParlaMint 5.0, Finnish (http://hdl.handle.net/11356/2004), CC BY 4.0",
         "7475ef89118f128949b17201153250d0aeeeb35fe0e0526cae5e1e617eb8f837"),
+    "skn-vrt.zip": (
+        "https://www.kielipankki.fi/download/SKN/skn-vrt/skn-vrt.zip",
+        "Samples of Spoken Finnish, Institute for the Languages of Finland "
+        "(http://urn.fi/urn:nbn:fi:lb-2021112221), CC BY 4.0",
+        "e0d592e2acd51b0348442959bf6963d5a2d42cc7e941fef69cb498082d7e8ed2"),
 }
 PARTS = 4                  # the web's sentences, split by hash so a repeat meets its twin
 WEB_SHARE = 0.95
@@ -64,15 +71,21 @@ ADVERTS = re.compile(r"\b(porno|pillu|kyrpä|seksi|erotii|escort|webcam|kasino|c
 ADVERTS_COST = 20
 # How nearly every speech in parliament opens.
 ADDRESS = re.compile(r"\b(kunnioitettu |arvoisa |herra |rouva )+(puhemies|puhenainen)\b[,!.]?", re.I)
-# Spoken endings: the written one, what is said, and its share of the written word's weight, a guess at
-# chat's: "sanaksi" -> "sanaks", "tulisi" -> "tulis", "tullut" -> "tullu", "siistiä" -> "siistii",
-# "nopea" -> "nopee", "taloa" -> "taloo", "kaupassa" -> "kaupas", "mökillä" -> "mökil".
-SPOKEN = [(re.compile(ending), spoken, share) for ending, spoken, share in (
-    ("ksi$", "ks", 0.3), ("isi$", "is", 0.3), ("([lnrs][uy])t$", r"\1", 0.3),
-    ("([^aeiouyäö]i)[aä]$", r"\1i", 0.2), ("([^aeiouyäö]e)[aä]$", r"\1e", 0.3),
-    ("([^aeiouyäö])([oö])[aä]$", r"\1\2\2", 0.1),
-    ("([aeiouyäö])ss[aä]$", r"\1s", 0.03), ("([aeiouyäö])ll[aä]$", r"\1l", 0.03),
-    ("([aeiouyäö]l)t[aä]$", r"\1t", 0.03), ("([aeiouyäö]s)t[aä]$", r"\1t", 0.03))]
+# Spoken endings, written -> said: "sanaksi" -> "sanaks", "tulisi" -> "tulis", "tullut" -> "tullu",
+# "siistiä" -> "siistii", "nopea" -> "nopee", "taloa" -> "taloo", "kaupassa" -> "kaupas", "mökillä" ->
+# "mökil", "ainakin" -> "ainaki", "mennään" -> "mennää". Each gets the share of the written word's
+# weight that interviews give it (spoken_shares).
+SPOKEN = [(re.compile(ending), spoken) for ending, spoken in (
+    ("ksi$", "ks"), ("isi$", "is"), ("([lnrs][uy])t$", r"\1"),
+    ("([^aeiouyäö]i)[aä]$", r"\1i"), ("([^aeiouyäö]e)[aä]$", r"\1e"),
+    ("([^aeiouyäö])([oö])[aä]$", r"\1\2\2"),
+    ("([aeiouyäö])ss[aä]$", r"\1s"), ("([aeiouyäö])ll[aä]$", r"\1l"),
+    ("([aeiouyäö]l)t[aä]$", r"\1t"), ("([aeiouyäö]s)t[aä]$", r"\1t"),
+    ("kin$", "ki"), ("(aa|ää|ee|ii|oo|öö|uu|yy)n$", r"\1"))]
+# "punainen" -> "punanen" and its cases, "yhden" -> "yhen": measured the same way.
+INEN = re.compile("(.+[aouäö])i(nen|s(?:en|et|t[aä]|i[aä]|een|ess[aä]|est[aä]|ell[aä]|elle|eksi|esti))")
+# "onko" -> "onks" and "tuletko" -> "tuletsä" are younger than the interviews: guesses.
+ASKS, ASKS_YOU = 0.3, 0.1
 STARTS_SENTENCE = set(".!?:\"”»«“–-•|")
 # fi.capitals, by build-capitals.py's rules.
 ALWAYS, HELD, SOMETIMES, NAME_SHARE, MIN_CASED, NAME_PER_MILLION = 98, 94, 50, 90, 40, 1
@@ -191,34 +204,61 @@ def slips(word):
             yield word[:i - 1] + c + word[i - 1] + word[i + 1:]
 
 
-def spoken_forms(words, names):
+def spoken_shares(path):
+    """How often each of SPOKEN's changes, INEN's and hd -> h is made in the interviews of Samples of
+    Spoken Finnish, whose words come with their written forms."""
+    said, could = collections.Counter(), collections.Counter()
+    with zipfile.ZipFile(path) as z:
+        for name in sorted(z.namelist()):
+            if not name.endswith(".vrt"):
+                continue
+            for line in z.read(name).decode("utf-8").splitlines():
+                columns = line.split("\t")
+                if line.startswith("<") or len(columns) < 3:
+                    continue
+                w, heard = columns[0].lower(), re.sub(f"[^{LETTERS}]", "", columns[2].lower())
+                if len(w) < 5 or not WORD.fullmatch(w):
+                    continue
+                for rule, form in changes(w):
+                    could[rule] += 1
+                    said[rule] += form == heard
+    return {rule: said[rule] / could[rule] for rule in could}
+
+
+def changes(w):
+    """The spoken forms of `w`, with each one's rule."""
+    for rule, (ending, spoken) in enumerate(SPOKEN):
+        if m := ending.search(w):
+            yield rule, w[:m.start()] + m.expand(spoken)
+    if m := INEN.fullmatch(w):
+        yield "inen", m[1] + m[2]
+    if "hd" in w[1:]:
+        yield "hd", w[0] + w[1:].replace("hd", "h")
+
+
+def spoken_forms(words, names, shares):
     """Everyday spoken spellings of `words` (word -> weight), which carefully written text hardly has,
-    as word -> weight: SPOKEN's changes, each at its share of the written word's weight."""
+    as word -> weight."""
     forms = {}
     def add(form, weight):
         if len(form) > 2:
             forms[form] = max(forms.get(form, 0), weight)
-    def endings(w, c):
-        for ending, spoken, share in SPOKEN:
-            if len(w) >= 5 and (m := ending.search(w)):
-                add(w[:m.start()] + m.expand(spoken), c * share)
-        # "onko" -> "onks", "tuletko" -> "tuletsä"
-        if w[-2:] in ("ko", "kö") and len(w) > 3 and w[:-2] in words and w != "koko":
-            if w[-3] == "t":
-                add(w[:-2] + "sä", c * 0.1)
-            else:
-                add(w[:-1] + "s", c * 0.3)
     for w, c in words.items():
         if w in names or len(w) < 4:
             continue
-        endings(w, c)
-        # "punainen" -> "punanen", "punaisen" -> "punasen"; "yhden" -> "yhen"
-        m = re.fullmatch("(.+[aouäö])i(nen|s(?:en|et|t[aä]|i[aä]|een|ess[aä]|est[aä]|ell[aä]|elle|eksi|esti))", w)
-        if m and m[1] + "inen" in words:
-            add(m[1] + m[2], c * 0.3)
-            endings(m[1] + m[2], c * 0.3)
-        if "hd" in w[1:]:
-            add(w[0] + w[1:].replace("hd", "h"), c * 0.1)
+        if len(w) >= 5:
+            for rule, form in changes(w):
+                if rule == "inen" and INEN.fullmatch(w)[1] + "inen" not in words:
+                    continue
+                add(form, c * shares[rule])
+                if rule == "inen":
+                    for ending, twice in changes(form):   # "punaiseksi" -> "punaseks"
+                        add(twice, c * shares[rule] * shares[ending])
+        if w[-2:] in ("ko", "kö") and w[:-2] in words and w != "koko":
+            if w[-3] == "t":
+                add(w[:-2] + "sä", c * ASKS_YOU)
+            else:
+                add(w[:-1] + "s", c * ASKS)
     return forms
 
 
@@ -271,10 +311,13 @@ def main(work, folder):
     words = {w: c for w, c in kept.items() if w not in slipped}
     words.update((w, counted[w]) for w in sorted(as_counted) if w in counted)
     names = {w for w in words if cap[w] + speech_cap[w] > low[w] + speech_low[w]}
+    shares = spoken_shares(source("skn-vrt.zip", work))
+    print("spoken shares:", ", ".join(f"{SPOKEN[k][0].pattern if isinstance(k, int) else k} {v:.2f}"
+                                      for k, v in shares.items()))
     for w in noun_forms(words, names):
         words.setdefault(w, scale["web"])
     # Loudest last: a hand-written word's tier, a spoken form's share, or its own count.
-    for w, c in [*spoken_forms(words, names).items(), *extra.items()]:
+    for w, c in [*spoken_forms(words, names, shares).items(), *extra.items()]:
         words[w] = max(words.get(w, 0), c)
     ranked = sorted(words, key=lambda w: (-words[w], w))
     vocab = {w: words[w] for w in ranked[:MODEL_WORDS]}

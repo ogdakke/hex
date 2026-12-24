@@ -304,6 +304,16 @@ struct AcknowledgementsView: View {
             likely misspellings and stores the frequencies rounded.
             """
         ),
+        Entry(
+            title: "Samples of Spoken Finnish",
+            body: """
+            How often spoken Finnish endings replace written ones is counted in Samples of \
+            Spoken Finnish (Institute for the Languages of Finland, through the Language Bank of \
+            Finland; urn.fi/urn:nbn:fi:lb-2021112221), licensed under Creative Commons \
+            Attribution 4.0 International (creativecommons.org/licenses/by/4.0). Hex stores the \
+            words' frequencies rounded.
+            """
+        ),
     ]
 
     /// Polish's typing model (`scripts/build-typing-model.py pl`, its inputs in

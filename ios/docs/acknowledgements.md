@@ -150,11 +150,15 @@ Polish's three entries show while the keyboard bundles `pl.hextm`
   Gruszczyński, Marcin Woliński, Robert Wołosz, Danuta Skowrońska; © 2011–2018 Institute of
   Computer Science, Polish Academy of Sciences.
 
-Finnish's two show while the keyboard bundles `fi.hextm` (`AcknowledgementsView.finnishEntries`):
+Finnish's three show while the keyboard bundles `fi.hextm` (`AcknowledgementsView.finnishEntries`):
 
 - **ParaCrawl:** Finnish word and word-pair frequencies come mostly from the Finnish side of
   ParaCrawl release 9's English-Finnish corpus (<https://paracrawl.eu>),
   [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 - **ParlaMint (Finnish):** frequencies, spellings and names also come from the Finnish part of
   ParlaMint 5.0 (Erjavec et al., CLARIN.SI, <http://hdl.handle.net/11356/2004>), licensed under
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Samples of Spoken Finnish:** how often spoken endings replace written ones is counted in
+  Samples of Spoken Finnish (Institute for the Languages of Finland, through the Language Bank of
+  Finland, <http://urn.fi/urn:nbn:fi:lb-2021112221>), licensed under
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
