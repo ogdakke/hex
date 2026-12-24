@@ -212,6 +212,23 @@ final class NeuralTypeaheadTests: XCTestCase {
         XCTAssertEqual(contexts.map { words($0, keys: keys) }, off, "the field is not one it may read")
     }
 
+    /// The neural model reads "Se" as Spanish, so Finnish keeps to its own word model.
+    func testFinnishNeverReadsTheNeuralModel() throws {
+        model = try XCTUnwrap(TypingDecoderModel.bundled("fi"))
+        typingLM.words["se"] = ["la", "las", "ti"].map { .init(text: $0, logProb: -0.1) }
+        typingLM.logProbs["se"] = ["la": -0.1, "las": -0.1, "ti": -0.1]
+        let (_, keys) = makeEngine("se ")
+        keys.autocorrect.contextModel = model
+        XCTAssertTrue(keys.allowsTypingLM, "English reads it")
+        keys.language = .finnish
+        keys.autocorrect.contextModel = model
+        keys.syncTypingLM(before: "se ")
+        XCTAssertFalse(keys.allowsTypingLM)
+        XCTAssertFalse(keys.autocorrect.typingLMReadsField)
+        XCTAssertEqual(words("se ", keys: keys), model.nextWords(after: "se", allowing: { _ in true }))
+        XCTAssertTrue(words("se ", keys: keys).contains("on"))
+    }
+
     func testSnapshotWordsAreCappedAndOrdered() {
         let ranked = (0..<10).map { TypingLMSnapshot.Word(text: "w\($0)", logProb: Double(-$0)) }
         let snapshot = TypingLMSnapshot(contextKey: "x", topWords: ranked) { _, _ in nil }

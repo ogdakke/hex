@@ -59,9 +59,10 @@ extension FullKeyboardEngine {
 
     /// Whether the model may read this field: a text field that takes autocorrect, with a
     /// typing model for its language to offer the words. Never a secure field, nor one Learn
-    /// how I type keeps out of (`TypingJournal.allows`).
+    /// how I type keeps out of (`TypingJournal.allows`), nor in Finnish, which it reads as
+    /// another language ("Se" as Spanish: "la", "las", "ti").
     var allowsTypingLM: Bool {
-        autocorrect.isEnabled && target.isSecureTextEntry != true
+        autocorrect.isEnabled && autocorrect.language != .finnish && target.isSecureTextEntry != true
             && TypingJournal.allows(field: field, target: target)
             && (autocorrect.decoder != nil || autocorrect.contextModel != nil)
     }

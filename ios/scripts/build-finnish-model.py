@@ -100,6 +100,13 @@ SPOKEN = [(re.compile(ending), spoken) for ending, spoken in (
 TALK_SHARE, MIN_TALK = 0.1, 20
 # How much commoner "työtä" must be than "työtää" for swipes not to offer the longer one.
 LINGER_RATIO = 50
+# How everyday spelling writes the interviews' commonest words: "mä" is followed by what follows "minä".
+CHAT = {"minä": "mä", "sinä": "sä", "tämä": "tää", "tuo": "toi", "nämä": "nää", "nuo": "noi", "olen": "oon",
+        "olet": "oot", "sitten": "sit", "minulla": "mulla", "sinulla": "sulla",
+        "minulle": "mulle", "sinulle": "sulle", "mutta": "mut", "kun": "ku", "kyllä": "kyl"}
+MIN_TALK_PAIR = 3
+# Dating adverts' and web shops' commonest pairs, no next word to offer.
+ADVERT_PAIRS = {("olen", "mies"), ("olen", "nainen"), ("nyt", "show"), ("pitää", "sisällään")}
 # "punainen" -> "punanen" and its cases, "yhden" -> "yhen": measured the same way.
 INEN = re.compile("(.+[aouäö])i(nen|s(?:en|et|t[aä]|i[aä]|een|ess[aä]|est[aä]|ell[aä]|elle|eksi|esti))")
 # "onko" -> "onks" and "tuletko" -> "tuletsä" are younger than the interviews: guesses.
@@ -239,8 +246,10 @@ def slips(word):
 
 def spoken_shares(path):
     """How often each of SPOKEN's changes, INEN's and hd -> h is made in the interviews of Samples of
-    Spoken Finnish, whose words come with their written forms, and how often each written form is said."""
+    Spoken Finnish, whose words come with their written forms, and how often each written form, and each pair
+    of them, is said."""
     said, could, plain = collections.Counter(), collections.Counter(), collections.Counter()
+    pairs, before = collections.Counter(), None
     with zipfile.ZipFile(path) as z:
         for name in sorted(z.namelist()):
             if not name.endswith(".vrt"):
@@ -248,17 +257,22 @@ def spoken_shares(path):
             for line in z.read(name).decode("utf-8").splitlines():
                 columns = line.split("\t")
                 if line.startswith("<") or len(columns) < 3:
+                    before = None if line.startswith("<sentence") else before
                     continue
                 w, heard = columns[0].lower(), re.sub(f"[^{LETTERS}]", "", columns[2].lower())
                 if not WORD.fullmatch(w):
+                    before = None
                     continue
                 plain[w] += 1
+                if before and before != w:
+                    pairs[before, w] += 1
+                before = w
                 if len(w) < 5:
                     continue
                 for rule, form in changes(w):
                     could[rule] += 1
                     said[rule] += form == heard
-    return {rule: said[rule] / could[rule] for rule in could}, plain
+    return {rule: said[rule] / could[rule] for rule in could}, plain, pairs
 
 
 def changes(w):
@@ -303,6 +317,21 @@ def lingering(words, spoken, extra):
     word: "työtää" (työtään) for "työtä"."""
     return {w for w in spoken if w[-1] == w[-2] and words[w] <= spoken[w] and w not in extra
             and words.get(w[:-1], 0) >= LINGER_RATIO * words[w]}
+
+
+def talked(talk, talk_pairs, vocab, talk_scale):
+    """The interviews' word pairs as pair -> weight, also in everyday spelling (CHAT): a pair weighs what it
+    does after its first word in the interviews, half of it in each spelling of its second word."""
+    out = collections.Counter()
+    for (a, b), c in talk_pairs.items():
+        # "sinä aikana" is "during that", not "you".
+        if c >= MIN_TALK_PAIR and not (a == "sinä" and b.endswith("nä" if set("äöy") & set(b) else "na")):
+            seconds = [b, CHAT[b]] if b in CHAT else [b]
+            for first, scale in [(a, talk_scale), (CHAT.get(a), vocab.get(CHAT.get(a), 0) / talk[a])]:
+                for second in seconds:
+                    if first in vocab and second in vocab:
+                        out[first, second] += c * scale / len(seconds)
+    return out
 
 
 def inflected(word, part):
@@ -461,7 +490,7 @@ def main(work, folder):
     low.update(speech_low)
     cap.update(speech_cap)
     names = {w for w in words if cap[w] > low[w]}
-    shares, talk = spoken_shares(source("skn-vrt.zip", work))
+    shares, talk, talk_pairs = spoken_shares(source("skn-vrt.zip", work))
     talk_scale = TOTAL * TALK_SHARE / sum(talk.values())
     for w, c in talk.items():
         if w in words and c >= MIN_TALK:
@@ -486,9 +515,16 @@ def main(work, folder):
     pairs = {}
     for k in sorted(set(web_pairs) | set(speech_pairs)):
         a, b = k.split(" ")
-        if a in vocab and b in vocab and web_pairs.get(k, 0) + speech_pairs.get(k, 0) >= MIN_PAIR:
+        if a not in vocab or b not in vocab or a == "sun" or (a, b) in ADVERT_PAIRS:
+            continue
+        if web_pairs.get(k, 0) + speech_pairs.get(k, 0) >= MIN_PAIR:
             c = web_pairs.get(k, 0) * scale["web"] + speech_pairs.get(k, 0) * scale["speech"]
             pairs[k.encode("utf-8")] = c / ABBREVIATION_COST if abbreviations & {a, b} else c
+            if a == "sinun":   # the web's "sun" is Sun Microsystems
+                pairs[f"sun {b}".encode("utf-8")] = c * vocab["sun"] / vocab["sinun"]
+    for (a, b), c in talked(talk, talk_pairs, vocab, talk_scale).items():
+        k = f"{a} {b}".encode("utf-8")
+        pairs[k] = max(pairs.get(k, 0), c) if a in extra else pairs.get(k, 0) + c
     BUILD["write_model"]("fi", vocab, TOTAL, pairs, os.path.join(folder, "fi.hextm"), 0, MAX_BYTES)
 
     valid = sorted(w.encode("utf-8") for w in ranked[MODEL_WORDS:])

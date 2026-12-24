@@ -372,8 +372,8 @@ their capital: of the names typed all lowercase, 10.65% come out capitalised (0%
 phone's dictionary on the simulator, which has no Polish word data, and 0% without the list).
 With English as the second language, Polish makes 85.0% fewer errors (86.4% alone: English
 takes "cos", "troche", "beda" as its words) and English is unchanged.
-Finnish reads `fi.hextm` (250,000 words, 257,766 pairs, 6.20 MB), `fi.validb` (1,588,829 words,
-4,501,073 bytes) and `fi.capitals` (45,389 words), all built by `scripts/build-finnish-model.py`
+Finnish reads `fi.hextm` (250,000 words, 257,873 pairs, 6.20 MB), `fi.validb` (1,588,857 words,
+4,500,990 bytes) and `fi.capitals` (45,389 words), all built by `scripts/build-finnish-model.py`
 from ParaCrawl 9's web pages and ParlaMint's parliament (Settings › Acknowledgements). iOS's own
 Finnish dictionary fixed nothing on an iPhone ("hyvaa" stayed) and takes any letters for a word on
 the simulator, and the free Finnish dictionaries are GPL. Finnish inflects too much for any list to
@@ -384,7 +384,7 @@ near. Neither corpus writes spoken Finnish, so `scripts/fi-extra-words.tsv` list
 "tullu", "punainen" -> "punanen", "nopea" -> "nopee", "mennään" -> "mennää"), each as often as the
 interviews in Samples of Spoken Finnish make that change; only "onko" -> "onks" and "tuletko" ->
 "tuletsä", younger than the interviews, are guesses. The interviews' written forms also add a tenth to
-the word counts, so what people say ("sinä") weighs more. The spoken words keep some slips: a dropped last
+the word counts, so what people say ("sinä") weighs more, and their word pairs are among the next words, for "mä" as for "minä". The spoken words keep some slips: a dropped last
 n ("mennää") is no longer corrected.
 On the held-out Finnish replay (`scripts/typing-gate.py run … fi`): 81.20% fewer word errors than
 the raw taps, 0.25% of correctly typed words changed, 5/5 critical cases (79.83% and 0.29% with a
@@ -627,7 +627,8 @@ not be there.
   that turns autocorrection off (`FullKeyboardEngine.allowsTypingLM`, the fields Learn how I
   type stays out of): there nothing is handed over and what was held is dropped. The first
   word of a text or a line stays with the typing model both ways: a model that reads left
-  to right has nothing to read there.
+  to right has nothing to read there. Nor is Finnish read, in the strip, corrections or swipes: the
+  model took "Se" for Spanish and offered "la", "las" and "ti".
 
 ## Words fix themselves as you type (Settings › Labs › Words fix themselves as you type)
 
