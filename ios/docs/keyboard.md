@@ -379,10 +379,10 @@ words neither has much of ("mä", "oon") from `scripts/fi-extra-words.tsv`. iOS'
 dictionary fixed nothing on an iPhone ("hyvaa" stayed) and takes any letters for a word on the
 simulator, and the free Finnish dictionaries are GPL. Finnish inflects too much for any list to
 hold every form, hence the long one: an inflection in neither ("talossanikin") is left alone when no
-likely word is near. A replay of the held-out Finnish set through Android's engine on a computer
-(not the gate's own run on iOS) makes 80.98% fewer word errors than the raw taps and changes 0.27%
-of correctly typed words. With every ä, ö and å typed as a or o, 90.92% of the words that had one
-get it back; one that is a word without its dots too stays ("älä" typed "ala"). ParaCrawl's
+likely word is near. On the held-out Finnish replay (`scripts/typing-gate.py run … fi`): 79.83% fewer
+word errors than the raw taps, 0.29% of correctly typed words changed, 5/5 critical cases; about 29% of
+names typed all lowercase come out capitalised. With every ä, ö and å typed as a or o, 90.92% of the
+words that had one get it back (measured through Android's engine on a computer, not on iOS); one that is a word without its dots too stays ("älä" typed "ala"). ParaCrawl's
 pornography and gambling adverts keep their words but give no next words.
 
 ## German spatial autocorrect (Settings › Labs › German spatial autocorrect)
