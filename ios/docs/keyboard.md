@@ -983,9 +983,9 @@ and the other letters Apple's Swedish options in Apple's arrangement, `AccentCat
 `swedishOrder`, read with every key held on iOS 27.2; its 123 page's $ holds kr second and
 its other symbols are English's; its smart quotes are ” and ’ to open and to close, as Apple's
 Swedish keyboard types them on iOS 26.5 and 27.2; one difference from Apple's: a held capital
-S offers ẞ, as in every Hex layout, where Apple's Swedish offers none), Suomi (Svenska's keys,
-held letters and quotes, the layout Apple names for both; no kr on $, and € on the #+= page holds
-€ $ £ ¥ ₩ ₽), Español (`ñ` ending row 2; beside English, the
+S offers ẞ, as in every Hex layout, where Apple's Swedish offers none), Suomi (Svenska's keys and
+quotes, the layout Apple names for both, with the held letters of Apple's `Keyboard-fi.plist`: š and ž
+first on S and Z; no kr on $, and € on the #+= page holds € $ £ ¥ ₩ ₽), Español (`ñ` ending row 2; beside English, the
 first of the two's keys, above),
 Deutsch (QWERTZ with `ü`, `ö ä`), Italiano and Português on the English letters
 (Apple's keyboards for them are QWERTY), Français (France) on Apple's "AZERTY – French" (rows of

@@ -15,8 +15,8 @@ import Foundation
 /// its own for č ć đ š ž: they are held on c, d, s and z, as on Apple's. Polish types on the
 /// English letters (the standard Polish layout is QWERTY) with ą ć ę ł ń ó ś ź ż on held keys.
 /// Swedish is Apple's "QWERTY-Swedish-Finnish", Norwegian's rows with ö ä for ø æ (å ending row
-/// 1, ö ä row 2), and Apple's Swedish long-press options. Finnish is the same Apple layout, with the
-/// iPhone's fi dictionary.
+/// 1, ö ä row 2), and Apple's Swedish long-press options. Finnish is the same Apple layout, with
+/// Apple's Finnish long-press options (š and ž first) and the iPhone's fi dictionary.
 /// Romanian is QWERTY too, its own ă â î ș ț held on a, i, s and t (the comma-below ș and ț, not
 /// the cedilla ş ţ), as on Apple's iPhone keyboard; Apple's Romanian layout with keys of its own
 /// for them is the iPad's. Greek matches the standard Greek layout and the system keyboard's
@@ -390,11 +390,10 @@ nonisolated enum KeyboardLanguage: String, CaseIterable, Sendable {
                 "c": ["c", "č", "ç", "ĉ"],
                 "n": ["n", "ñ", "ň", "ṋ", "ṉ", "ŋ"],
             ]
-        case .swedish, .finnish:
+        case .swedish:
             // Apple's Swedish options (iOS 27.2 simulator), read away from the base where it ends
             // the callout, left to right where it sits inside it (`AccentCatalog`'s swedishOrder
             // is the callout itself). Ö holds Ø and Ä holds Æ; å, ö and ä have keys of their own.
-            // Finnish types on the same Apple layout and takes the same options.
             [
                 "e": ["e", "ê", "ë", "é", "è", "ē", "ẽ", "ė", "ę", "ǝ", "ẹ"],
                 "t": ["t", "ŧ", "ț", "ṱ", "ṯ", "þ"],
@@ -411,6 +410,29 @@ nonisolated enum KeyboardLanguage: String, CaseIterable, Sendable {
                 "ö": ["ö", "ø"],
                 "ä": ["ä", "æ"],
                 "z": ["z", "ž", "ʒ", "ǯ"],
+                "c": ["c", "ç", "č", "ĉ"],
+                "n": ["n", "ñ", "ň", "ṋ", "ṉ", "ŋ"],
+            ]
+        case .finnish:
+            // Apple's Finnish options in its own order (Keyboard-fi.plist, iOS 27.0 runtime; not
+            // read on screen), š and ž first. T, Y, D, G, K, L, C and N are Swedish's. The plist
+            // also lists ä å on A and ö on O; they have keys of their own, as in Swedish.
+            [
+                "e": ["e", "é", "è", "ë", "ê", "ẽ", "ē", "ẹ", "ė", "ǝ"],
+                "t": ["t", "ŧ", "ț", "ṱ", "ṯ", "þ"],
+                "y": ["y", "ẏ", "ȳ", "ŷ", "ý", "ÿ", "ỳ", "ỹ", "ẙ", "ɏ"],
+                "u": ["u", "ü", "ú", "ù", "û", "ũ", "ū", "ụ", "ů"],
+                "i": ["i", "í", "ì", "ï", "î", "ĩ", "ī", "ị"],
+                "o": ["o", "ø", "ô", "ò", "ó", "õ", "ō", "ọ", "ȯ", "ő", "œ"],
+                "a": ["a", "æ", "à", "á", "â", "ã", "ā", "ạ"],
+                "s": ["s", "š", "ß", "ś", "ŝ", "ṣ", "ș"],
+                "d": ["d", "đ", "ð", "ḓ", "ď"],
+                "g": ["g", "ǥ", "ǧ", "ģ"],
+                "k": ["k", "ǩ", "ḵ", "ķ"],
+                "l": ["l", "ł"],
+                "ö": ["ö", "ø"],
+                "ä": ["ä", "æ"],
+                "z": ["z", "ž", "ź", "ż", "ʒ", "ǯ"],
                 "c": ["c", "ç", "č", "ĉ"],
                 "n": ["n", "ñ", "ň", "ṋ", "ṉ", "ŋ"],
             ]
@@ -735,7 +757,7 @@ nonisolated enum KeyboardLanguage: String, CaseIterable, Sendable {
                 "€": ["€", "$", "£", "¥", "₩", "₽"],
             ]
         case .finnish:
-            // Finland's currency is €, held as Polish's is; Hex's 123 page keeps $ with English's
+            // Its currency key is € (Keyboard-fi.plist: € first, then $ £ ¥), held as Polish's is; Hex's 123 page keeps $ with English's
             // options (no kr), so the #+= page's € holds them.
             [
                 "€": ["€", "$", "£", "¥", "₩", "₽"],

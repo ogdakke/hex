@@ -157,8 +157,11 @@ nonisolated enum AccentCatalog {
         "c": "c ç č ĉ", "n": "ŋ ṉ ṋ ň ñ n", "$": "$ kr ¢ € £ ¥ ₩ ₽",
     ]) { _, swedish in swedish }
 
-    /// Finnish's: Swedish's letters (the same Apple layout) with English's held $, no kr.
-    private static let finnishOrder: [String: String] = swedishOrder.merging(englishOrder.filter { $0.key == "$" }) { _, english in english }
+    /// Finnish's: Swedish's for the letters that hold the same options, with English's symbols (no
+    /// kr on $). E, U, I, O, A, S and Z hold Finnish's own, whose arrangement on Apple's keyboard
+    /// hasn't been read, so they open from the key toward the keyboard's middle.
+    private static let finnishOrder: [String: String] = englishOrder.filter { $0.key.first?.isLetter != true }
+        .merging(swedishOrder.filter { "tydgklcnöä".contains($0.key) }) { _, swedish in swedish }
 
     private static func displayOrder(for language: KeyboardLanguage) -> [String: String] {
         switch language {

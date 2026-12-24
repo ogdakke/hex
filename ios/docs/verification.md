@@ -137,10 +137,11 @@ What the simulator proves and what only a physical iPhone can.
   rejects gibberish and offers the marked spelling for a word typed without å ä ö), and they
   are unit-tested (`testLetterRowsMatchApplesLayouts`, `testAccentsMatchEachLanguage`,
   `testTypesOnTheSwedishLayout`, `testSmartQuotesFollowTheKeysLanguage`,
-  `testSwedishUsesTheIPhonesDictionaryAndNeverAnotherLanguages`). Finnish takes Swedish's keys,
-  holds and quotes and is unit-tested the same way (`testTypesOnTheFinnishLayout`,
-  `testFinnishUsesTheIPhonesDictionaryAndNeverAnotherLanguages`); its long presses weren't read
-  from Apple's Finnish keyboard, nor its `fi_FI` dictionary probed, for this change. Slovak's keys, holds and typing
+  `testSwedishUsesTheIPhonesDictionaryAndNeverAnotherLanguages`). Finnish takes Swedish's keys
+  and quotes, with holds from the iOS 27.0 runtime's `Keyboard-fi.plist`, and is unit-tested the same way (`testTypesOnTheFinnishLayout`,
+  `testFinnishUsesTheIPhonesDictionaryAndNeverAnotherLanguages`); its callouts weren't
+  read on Apple's Finnish keyboard. That simulator's `fi_FI` dictionary accepts gibberish ("qzxjvkq")
+  and guesses nothing for "hyvaa", so autocorrect changes nothing there; a real iPhone's is untested. Slovak's keys, holds and typing
   rules were read from Apple's Slovak keyboard on iOS 26.5 and 27.2 simulators (the capture
   tool's geometry, real-touch key sequences, every key held and screenshotted), and are
   unit-tested (`testCzechsRowsAndPagesMatchApples`, `testSlovakTypesOnCzechKeys`,

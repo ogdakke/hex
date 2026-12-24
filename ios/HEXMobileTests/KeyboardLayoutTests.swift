@@ -2260,16 +2260,24 @@ final class KeyboardLayoutTests: XCTestCase {
         for letter in "etyuioasdgklöäzcn" {
             XCTAssertNotNil(AccentCatalog.arrangement(for: String(letter), uppercase: false, language: .swedish), "\(letter): Apple's arrangement")
         }
-        // Finnish: the same Apple layout, so Swedish's letters (š and ž of its loanwords among
-        // them), but no kr on $: its currency is €, held on the #+= page as Polish's is.
-        for letter in KeyboardLanguage.finnish.letterRows.joined().map(String.init) {
+        // Finnish: Swedish's layout with Apple's Finnish options (Keyboard-fi.plist, iOS 27.0
+        // runtime), š and ž first, and no kr on $: its currency is €, held on the #+= page.
+        for letter in "qwrtypåfghjklödäxcvbnm".map({ String($0) }) {
             XCTAssertEqual(AccentCatalog.options(for: letter, uppercase: false, language: .finnish),
                            AccentCatalog.options(for: letter, uppercase: false, language: .swedish), letter)
             XCTAssertEqual(AccentCatalog.arrangement(for: letter, uppercase: false, language: .finnish),
                            AccentCatalog.arrangement(for: letter, uppercase: false, language: .swedish), letter)
         }
-        XCTAssertEqual(AccentCatalog.options(for: "s", uppercase: false, language: .finnish)?.contains("š"), true)
-        XCTAssertEqual(AccentCatalog.options(for: "z", uppercase: false, language: .finnish)?.contains("ž"), true)
+        XCTAssertEqual(AccentCatalog.options(for: "s", uppercase: false, language: .finnish), ["s", "š", "ß", "ś", "ŝ", "ṣ", "ș"])
+        XCTAssertEqual(AccentCatalog.options(for: "z", uppercase: true, language: .finnish)?.prefix(2), ["Z", "Ž"][...])
+        XCTAssertEqual(AccentCatalog.options(for: "e", uppercase: false, language: .finnish), ["e", "é", "è", "ë", "ê", "ẽ", "ē", "ẹ", "ė", "ǝ"])
+        for letter in ["a", "o"] {
+            let options = AccentCatalog.options(for: letter, uppercase: false, language: .finnish)!
+            XCTAssertTrue(options.allSatisfy { !"åäö".contains($0) }, letter)
+        }
+        for letter in ["e", "u", "i", "o", "a", "s", "z"] {
+            XCTAssertNil(AccentCatalog.arrangement(for: letter, uppercase: false, language: .finnish), "\(letter): Apple's isn't read")
+        }
         XCTAssertEqual(AccentCatalog.options(for: "€", uppercase: false, language: .finnish), ["€", "$", "£", "¥", "₩", "₽"])
         XCTAssertEqual(AccentCatalog.options(for: "$", uppercase: false, language: .finnish), AccentCatalog.options(for: "$", uppercase: false))
         XCTAssertEqual(AccentCatalog.arrangement(for: "$", uppercase: false, language: .finnish),
