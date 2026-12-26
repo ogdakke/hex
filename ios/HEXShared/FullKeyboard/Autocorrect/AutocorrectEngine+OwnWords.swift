@@ -43,7 +43,7 @@ extension AutocorrectEngine {
     func isOwnWordCandidate(_ token: String) -> Bool {
         guard isEnabled, hasWords, readsTaps, Self.hasOwnWordShape(token) else { return false }
         let lower = token.lowercased()
-        guard !knows(token), workingPartner?.knows(token) != true, textReplacement(before: token) == nil,
+        guard !knows(token) || isSwipelessListWord(token), workingPartner?.knows(token) != true, textReplacement(before: token) == nil,
               !learning.rejected.contains(lower), learning.typos[lower] == nil else { return false }
         if token.contains("'") {
             let parts = token.split(separator: "'" as Character).map(String.init)
@@ -51,6 +51,18 @@ extension AutocorrectEngine {
                   !knows(part), workingPartner?.knows(part) != true else { return false }
         }
         return true
+    }
+
+    /// A Finnish word only `fi.validb` has: tapping it types it, but a swipe reads only the
+    /// typing model's 250,000 words, so it can never be swiped ("kahvinkeittimeni"). Left to
+    /// stand in three sessions, as an unknown word is, it joins your own words, which swipes
+    /// read. The list has 1.6 million spellings, so this is how Finnish learns what you write.
+    func isSwipelessListWord(_ token: String) -> Bool {
+        let lower = token.lowercased()
+        guard language == .finnish, let model = decoder?.model, model.language == language.rawValue,
+              model.index(of: lower) == nil, modelSpelling(of: lower) == nil,
+              checker.isWordValid(lower), !learnedWords.contains(lower) else { return false }
+        return vocabularyTerm(for: token) == nil
     }
 
     /// `knowsAsTyped`, or the word in lowercase or with its first capital (a name), or the
@@ -123,7 +135,8 @@ extension AutocorrectEngine {
     func noteStood(_ token: String) -> Bool {
         guard isOwnWordCandidate(token), learnedWords.countsStanding(token) else { return false }
         let lower = token.lowercased()
-        guard !looksLikeASlip(lower), mayOffer(lower) else {
+        // A word the list has is a word, whatever its neighbours.
+        guard isSwipelessListWord(token) || !looksLikeASlip(lower), mayOffer(lower) else {
             learnedWords.passOver(lower)
             return false
         }

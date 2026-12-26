@@ -1011,6 +1011,9 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         // Greek's pages, as the system Greek keyboard shows them: ; is its question mark, so it
         // takes ?'s key on both, the ano teleia · takes ;'s key on 123, and ? takes |'s on #+=.
         let greek = language == .greek
+        // Finnish's 123 page has € where English's has $, and its #+= page $ where English's has €
+        // (Apple's Finnish keyboard).
+        let euro = language == .finnish
         // Ukrainian's apostrophe key on both pages is ʼ (U+02BC), as on the system Ukrainian
         // keyboard (iOS 26.2 to 27.2 simulators), holding ʼ's options (`letterHolds`).
         let punctuation = (noComma
@@ -1022,13 +1025,13 @@ nonisolated struct KeyboardLayout: Equatable, Sendable {
         case .numbers:
             return [
                 "1234567890".map(String.init),
-                ["-", "/", ":", greek ? "·" : ";", "(", ")", "$", "&", "@", "\""],
+                ["-", "/", ":", greek ? "·" : ";", "(", ")", euro ? "€" : "$", "&", "@", "\""],
                 punctuation,
             ]
         case .symbols:
             return [
                 ["[", "]", "{", "}", "#", "%", "^", "*", "+", "="],
-                ["_", "\\", greek ? "?" : "|", "~", "<", ">", "€", "£", "¥", "•"],
+                ["_", "\\", greek ? "?" : "|", "~", "<", ">", euro ? "$" : "€", "£", "¥", "•"],
                 punctuation,
             ]
         }

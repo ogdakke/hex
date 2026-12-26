@@ -757,8 +757,8 @@ nonisolated enum KeyboardLanguage: String, CaseIterable, Sendable {
                 "€": ["€", "$", "£", "¥", "₩", "₽"],
             ]
         case .finnish:
-            // Its currency key is € (Keyboard-fi.plist: € first, then $ £ ¥), held as Polish's is; Hex's 123 page keeps $ with English's
-            // options (no kr), so the #+= page's € holds them.
+            // Its currency key is € (Keyboard-fi.plist: € first, then $ £ ¥), on the 123 page as
+            // on Apple's, held as Polish's is; the #+= page has $ there, with English's options.
             [
                 "€": ["€", "$", "£", "¥", "₩", "₽"],
             ]

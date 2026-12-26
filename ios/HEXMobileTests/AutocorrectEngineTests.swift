@@ -1972,6 +1972,17 @@ final class AutocorrectEngineTests: XCTestCase {
         // Names get their capital in every case form; a language ("suomea") is no name.
         for word in ["matti", "tampereella", "helsingissa", "suomea"] { typeTaps(word) }
         XCTAssertEqual(target.text, "hyvää päivää työpöytä kiitos Matti Tampereella Helsingissä suomea ")
+        // A word only fi.validb has types but can't be swiped: left to stand in three sessions,
+        // it becomes one of your own words, which swipes read. The model's own words need nothing.
+        let listed = "työpöydälläni"
+        XCTAssertTrue(engine.autocorrect.isOwnWordCandidate(listed))
+        XCTAssertFalse(engine.autocorrect.isOwnWordCandidate("talossani"), "the model's word")
+        for _ in 0..<3 {
+            LearnedWordsStore.beginSession()
+            engine.autocorrect.noteStood(listed)
+        }
+        XCTAssertTrue(engine.autocorrect.ownWords.contains(listed))
+        XCTAssertFalse(engine.autocorrect.isOwnWordCandidate(listed), "learned")
     }
 
     func testSpatialAutocorrectAddsSpanishAccents() throws {

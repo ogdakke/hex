@@ -2261,7 +2261,7 @@ final class KeyboardLayoutTests: XCTestCase {
             XCTAssertNotNil(AccentCatalog.arrangement(for: String(letter), uppercase: false, language: .swedish), "\(letter): Apple's arrangement")
         }
         // Finnish: Swedish's layout with Apple's Finnish options (Keyboard-fi.plist, iOS 27.0
-        // runtime), š and ž first, and no kr on $: its currency is €, held on the #+= page.
+        // runtime), š and ž first, and no kr on $: its currency is €, on the 123 page.
         for letter in "qwrtypåfghjklödäxcvbnm".map({ String($0) }) {
             XCTAssertEqual(AccentCatalog.options(for: letter, uppercase: false, language: .finnish),
                            AccentCatalog.options(for: letter, uppercase: false, language: .swedish), letter)
@@ -2279,6 +2279,10 @@ final class KeyboardLayoutTests: XCTestCase {
             XCTAssertNil(AccentCatalog.arrangement(for: letter, uppercase: false, language: .finnish), "\(letter): Apple's isn't read")
         }
         XCTAssertEqual(AccentCatalog.options(for: "€", uppercase: false, language: .finnish), ["€", "$", "£", "¥", "₩", "₽"])
+        // Apple's Finnish 123 page has € where English's has $, and its #+= page $ for €.
+        XCTAssertEqual(KeyboardLayout.characterRows(for: .numbers, language: .finnish)[1], ["-", "/", ":", ";", "(", ")", "€", "&", "@", "\""])
+        XCTAssertEqual(KeyboardLayout.characterRows(for: .symbols, language: .finnish)[1][6], "$")
+        XCTAssertEqual(KeyboardLayout.characterRows(for: .numbers, language: .swedish)[1][6], "$")
         XCTAssertEqual(AccentCatalog.options(for: "$", uppercase: false, language: .finnish), AccentCatalog.options(for: "$", uppercase: false))
         XCTAssertEqual(AccentCatalog.arrangement(for: "$", uppercase: false, language: .finnish),
                        AccentCatalog.arrangement(for: "$", uppercase: false, language: .english))
