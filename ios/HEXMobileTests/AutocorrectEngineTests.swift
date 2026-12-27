@@ -1983,6 +1983,9 @@ final class AutocorrectEngineTests: XCTestCase {
         }
         XCTAssertTrue(engine.autocorrect.ownWords.contains(listed))
         XCTAssertFalse(engine.autocorrect.isOwnWordCandidate(listed), "learned")
+        // A learned word is completed from three letters; no dictionary would.
+        XCTAssertEqual(engine.autocorrect.vocabularyCompletion(for: "työpöy"), listed)
+        XCTAssertNil(engine.autocorrect.vocabularyCompletion(for: "ty"))
     }
 
     func testSpatialAutocorrectAddsSpanishAccents() throws {

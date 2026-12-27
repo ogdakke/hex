@@ -40,16 +40,23 @@ extension AutocorrectEngine {
     }
 
     /// Your vocabulary's first term that starts with `token` (two letters or more) and is
-    /// longer, cased as `token` starts.
+    /// longer, cased as `token` starts; else, from three letters, the shortest such word you
+    /// taught the keys (`learnedWords`): no dictionary lists those, so nothing else completes
+    /// them ("hutis" offers "hutisana").
     func vocabularyCompletion(for token: String) -> String? {
         guard token.count >= 2 else { return nil }
         let lower = token.lowercased()
         if let term = vocabulary.first(where: { $0.count > token.count && $0.lowercased().hasPrefix(lower) }) {
             return Self.matchCase(of: token, onto: term)
         }
-        guard let term = learning.dictationWords.first(where: {
+        if let term = learning.dictationWords.first(where: {
             $0.count > token.count && $0.lowercased().hasPrefix(lower) && mayOffer($0)
-        }) else { return nil }
+        }) {
+            return Self.matchCase(of: token, onto: term)
+        }
+        guard token.count >= 3, let term = learnedWords.words
+            .filter({ $0.count > token.count && $0.lowercased().hasPrefix(lower) && mayOffer($0) })
+            .min(by: { ($0.count, $0) < ($1.count, $1) }) else { return nil }
         return Self.matchCase(of: token, onto: term)
     }
 }

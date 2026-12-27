@@ -199,6 +199,9 @@ autocorrect count (`TypingJournal.allows`). Nothing leaves the iPhone.
   keyboard too. Finnish also counts words only its 1.6 million-word list has
   (`AutocorrectEngine.isSwipelessListWord`, "työpöydälläni"): they type when tapped but a swipe
   reads only the typing model's 250,000, so standing three times makes them yours, and swipeable.
+  In every language, a word of yours is offered on the strip from its third letter
+  (`vocabularyCompletion`, the shortest that fits): no dictionary lists it, so before only the
+  decoder's reading of the taps offered it, once a single letter was left.
 - **Dictation:** from the full keyboard and the dictation bar alike, the
   keyboard remembers each dictation by the text around it
   (`DictationEditTracker`), finds it again after edits through Hex's keys and
